@@ -53,3 +53,14 @@ export async function apiDelete<T>(
   });
   return unwrap(response);
 }
+
+export async function apiPatch<T>(
+  path: string,
+  body?: unknown,
+  params?: Record<string, string | number | boolean | undefined>,
+): Promise<T> {
+  const response = await apiClient.patch<ApiSuccessEnvelope<T>>(path, body ?? {}, {
+    params: cleanParams(params),
+  });
+  return unwrap(response);
+}

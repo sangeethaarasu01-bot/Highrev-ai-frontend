@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ApiClientError } from "@/lib/api-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthMe } from "@/hooks/use-auth";
@@ -12,6 +12,8 @@ type AuthGuardProps = {
 
 export function AuthGuard({ children }: AuthGuardProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data, isLoading, isError, error } = useAuthMe();
 
   useEffect(() => {
@@ -19,9 +21,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return;
     }
     if (isError && error instanceof ApiClientError && error.status === 401) {
-      router.replace("/login");
+      const query = searchParams.toString();
+      const returnTo = query ? `${pathname}?${query}` : pathname;
+      router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
     }
-  }, [error, isError, isLoading, router]);
+  }, [error, isError, isLoading, pathname, router, searchParams]);
 
   if (isLoading) {
     return (

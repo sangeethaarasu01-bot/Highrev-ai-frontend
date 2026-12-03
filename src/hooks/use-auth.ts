@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ApiClientError } from "@/lib/api-client";
 import { fetchMe, login, logout, register, type LoginInput, type RegisterInput } from "@/lib/api/auth";
 import { useAppContextStore } from "@/stores/app-context-store";
@@ -22,9 +22,17 @@ export function useAuthMe(enabled = true) {
   });
 }
 
+function resolvePostLoginPath(next: string | null): string {
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
+    return next;
+  }
+  return "/overview";
+}
+
 export function useLoginMutation() {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setWorkspaceId = useAppContextStore((s) => s.setWorkspaceId);
 
   return useMutation({
@@ -32,11 +40,15 @@ export function useLoginMutation() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
       const profile = await fetchMe();
-      const firstWorkspace = profile.workspaces[0];
-      if (firstWorkspace) {
-        setWorkspaceId(firstWorkspace.workspaceId);
+      const redirectPath = resolvePostLoginPath(searchParams.get("next"));
+      const skipWorkspaceBootstrap = redirectPath.startsWith("/invite/");
+      if (!skipWorkspaceBootstrap) {
+        const firstWorkspace = profile.workspaces[0];
+        if (firstWorkspace) {
+          setWorkspaceId(firstWorkspace.workspaceId);
+        }
       }
-      router.replace("/overview");
+      router.replace(redirectPath);
     },
   });
 }

@@ -18,6 +18,38 @@ export type WorkspaceMembershipSummary = {
   joinedAt: string;
 };
 
+export type PublicWorkspace = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  ownerId: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicWorkspaceMember = {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: string;
+  membershipStatus: string;
+  joinedAt: string;
+};
+
+export type PublicWorkspaceInvitation = {
+  id: string;
+  workspaceId: string;
+  email: string;
+  role: "admin" | "member";
+  status: "pending" | "accepted" | "revoked" | "declined" | "expired";
+  expiresAt: string;
+  invitedBy: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type UserProfile = {
   user: PublicUser;
   workspaces: WorkspaceMembershipSummary[];
@@ -35,6 +67,7 @@ export type PublicSalesforceConnection = {
   id: string;
   workspaceId: string;
   connectedBy: string;
+  connectedByName?: string;
   salesforceOrgId: string;
   salesforceUserId: string;
   organizationName: string;

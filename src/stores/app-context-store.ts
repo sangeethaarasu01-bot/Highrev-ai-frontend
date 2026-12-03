@@ -20,10 +20,11 @@ export const useAppContextStore = create<AppContextState>()(
       salesforceConnectionId: null,
       sidebarCollapsed: false,
       setWorkspaceId: (workspaceId) =>
-        set({
+        set((state) => ({
           workspaceId,
-          salesforceConnectionId: null,
-        }),
+          salesforceConnectionId:
+            state.workspaceId === workspaceId ? state.salesforceConnectionId : null,
+        })),
       setSalesforceConnectionId: (salesforceConnectionId) =>
         set({ salesforceConnectionId }),
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),

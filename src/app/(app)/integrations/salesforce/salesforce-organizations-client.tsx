@@ -115,18 +115,13 @@ export function SalesforceOrganizationsClient() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button
-            onClick={() => connectMutation.mutate("production")}
+            onClick={() => {
+              window.location.assign("/settings/connect");
+            }}
             disabled={connectMutation.isPending}
           >
-            {connectMutation.isPending ? <Loader2 className="animate-spin" /> : <PlugZap />}
-            Connect Production
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => connectMutation.mutate("sandbox")}
-            disabled={connectMutation.isPending}
-          >
-            Connect Sandbox
+            <PlugZap />
+            Connect Salesforce
           </Button>
         </CardContent>
       </Card>

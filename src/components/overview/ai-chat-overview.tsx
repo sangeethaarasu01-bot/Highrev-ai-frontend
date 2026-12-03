@@ -14,8 +14,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
+import { WorkspaceSetupClient } from "@/components/workspace/workspace-setup-client";
 import { cn } from "cn";
 
 const QUICK_TEMPLATES = [
@@ -64,16 +64,10 @@ export function AiChatOverview() {
   const orgLabel = activeConnection?.organizationName ?? "your Salesforce org";
   const headline = `How can I help with ${activeConnection?.organizationName ?? "your org"}?`;
 
-  if (!workspaceId) {
+  if (!workspaceId || (profile?.workspaces.length ?? 0) === 0) {
     return (
       <div className="mx-auto w-full max-w-lg px-4 py-12">
-        <Alert>
-          No workspace is linked to your account yet. Open{" "}
-          <Link href="/settings" className="font-medium underline">
-            Workspace settings
-          </Link>{" "}
-          after an admin creates a workspace for you.
-        </Alert>
+        <WorkspaceSetupClient />
       </div>
     );
   }

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchSalesforceConnections } from "@/lib/api/salesforce";
 import { useAppContextStore } from "@/stores/app-context-store";
 import { useAuthMe } from "@/hooks/use-auth";
 
 export function useWorkspaceContext() {
+  const queryClient = useQueryClient();
   const { data: profile, isLoading: authLoading } = useAuthMe();
   const workspaceId = useAppContextStore((s) => s.workspaceId);
   const salesforceConnectionId = useAppContextStore((s) => s.salesforceConnectionId);
@@ -14,7 +15,14 @@ export function useWorkspaceContext() {
   const setSalesforceConnectionId = useAppContextStore((s) => s.setSalesforceConnectionId);
 
   useEffect(() => {
-    if (!profile || profile.workspaces.length === 0) {
+    if (!profile) {
+      return;
+    }
+
+    if (profile.workspaces.length === 0) {
+      if (workspaceId) {
+        setWorkspaceId(null);
+      }
       return;
     }
 
@@ -23,6 +31,15 @@ export function useWorkspaceContext() {
       setWorkspaceId(profile.workspaces[0]?.workspaceId ?? null);
     }
   }, [profile, setWorkspaceId, workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId) {
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: ["salesforce", "connections", workspaceId],
+    });
+  }, [queryClient, workspaceId]);
 
   const connectionsQuery = useQuery({
     queryKey: ["salesforce", "connections", workspaceId],
