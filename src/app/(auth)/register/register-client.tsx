@@ -49,11 +49,17 @@ export function RegisterClient() {
       <HighRevLogo className="justify-center lg:justify-start" />
 
       <div className="space-y-1 text-center lg:text-left">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Create your account</h1>
-        <p className="text-sm text-zinc-500">Start analyzing Salesforce metadata with HighRev.ai.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+          Create your account
+        </h1>
+        <p className="text-sm text-zinc-500">
+          Start analyzing Salesforce metadata with TekziIQ.
+        </p>
       </div>
 
-      {errorMessage ? <Alert variant="destructive">{errorMessage}</Alert> : null}
+      {errorMessage ? (
+        <Alert variant="destructive">{errorMessage}</Alert>
+      ) : null}
 
       <div className="space-y-4">
         <GoogleSignInButton onClick={onGoogle} />
@@ -62,7 +68,9 @@ export function RegisterClient() {
 
         <form
           className="space-y-4"
-          onSubmit={form.handleSubmit((values) => registerMutation.mutate(values))}
+          onSubmit={form.handleSubmit((values) =>
+            registerMutation.mutate(values),
+          )}
         >
           <div className="space-y-2">
             <Label htmlFor="fullName">Full name</Label>
@@ -74,7 +82,9 @@ export function RegisterClient() {
               {...form.register("fullName")}
             />
             {form.formState.errors.fullName?.message ? (
-              <p className="text-sm text-destructive">{form.formState.errors.fullName.message}</p>
+              <p className="text-sm text-destructive">
+                {form.formState.errors.fullName.message}
+              </p>
             ) : null}
           </div>
           <div className="space-y-2">
@@ -88,7 +98,9 @@ export function RegisterClient() {
               {...form.register("email")}
             />
             {form.formState.errors.email?.message ? (
-              <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
+              <p className="text-sm text-destructive">
+                {form.formState.errors.email.message}
+              </p>
             ) : null}
           </div>
           <div className="space-y-2">
@@ -102,7 +114,9 @@ export function RegisterClient() {
               {...form.register("password")}
             />
             {form.formState.errors.password?.message ? (
-              <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
+              <p className="text-sm text-destructive">
+                {form.formState.errors.password.message}
+              </p>
             ) : null}
           </div>
           <Button
@@ -110,18 +124,26 @@ export function RegisterClient() {
             className="h-11 w-full bg-teal-600 text-base font-medium text-white hover:bg-teal-700"
             disabled={registerMutation.isPending}
           >
-            {registerMutation.isPending ? "Creating account…" : "Create account"}
+            {registerMutation.isPending
+              ? "Creating account…"
+              : "Create account"}
           </Button>
         </form>
       </div>
 
       <p className="text-center text-xs leading-relaxed text-zinc-500 lg:text-left">
         By creating an account, you agree to our{" "}
-        <Link href="/terms" className="text-teal-700 underline-offset-2 hover:underline">
+        <Link
+          href="/terms"
+          className="text-teal-700 underline-offset-2 hover:underline"
+        >
           Terms of Service
         </Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-teal-700 underline-offset-2 hover:underline">
+        <Link
+          href="/privacy"
+          className="text-teal-700 underline-offset-2 hover:underline"
+        >
           Privacy Policy
         </Link>
         .
@@ -129,7 +151,10 @@ export function RegisterClient() {
 
       <p className="text-center text-sm text-zinc-600 lg:text-left">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-teal-700 underline-offset-2 hover:underline">
+        <Link
+          href="/login"
+          className="font-medium text-teal-700 underline-offset-2 hover:underline"
+        >
           Sign in
         </Link>
       </p>

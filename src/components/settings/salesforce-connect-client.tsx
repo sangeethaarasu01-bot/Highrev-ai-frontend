@@ -32,13 +32,8 @@ export function SalesforceConnectClient() {
   const queryClient = useQueryClient();
   const oauthHandled = useRef(false);
 
-  const {
-    workspaceId,
-    connections,
-    profile,
-    refetchConnections,
-    workspaces,
-  } = useWorkspaceContext();
+  const { workspaceId, connections, profile, refetchConnections, workspaces } =
+    useWorkspaceContext();
   const setWorkspaceId = useAppContextStore((s) => s.setWorkspaceId);
   const setSalesforceConnectionId = useAppContextStore(
     (s) => s.setSalesforceConnectionId,
@@ -55,8 +50,9 @@ export function SalesforceConnectClient() {
   const connectionLimit = readConnectionLimit();
   const activeConnectionCount = useMemo(
     () =>
-      connections.filter((connection) => connection.connectionStatus === "active")
-        .length,
+      connections.filter(
+        (connection) => connection.connectionStatus === "active",
+      ).length,
     [connections],
   );
   const limitReached = activeConnectionCount >= connectionLimit;
@@ -85,7 +81,9 @@ export function SalesforceConnectClient() {
       try {
         const targetWorkspaceId = returnedWorkspaceId ?? workspaceId;
         if (!targetWorkspaceId) {
-          throw new Error("Workspace context is missing after Salesforce OAuth.");
+          throw new Error(
+            "Workspace context is missing after Salesforce OAuth.",
+          );
         }
 
         if (returnedWorkspaceId && returnedWorkspaceId !== workspaceId) {
@@ -197,7 +195,7 @@ export function SalesforceConnectClient() {
       ) : (
         <div className="flex w-full flex-col items-center text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
-            Hi {firstName}, welcome to HighRev.ai
+            Hi {firstName}, welcome to TekziIQ
           </h1>
 
           <SalesforceLogoTile size="lg" className="mt-10" />
@@ -235,7 +233,10 @@ export function SalesforceConnectClient() {
           </button>
 
           {connectError ? (
-            <Alert variant="destructive" className="mt-6 w-full max-w-sm text-left">
+            <Alert
+              variant="destructive"
+              className="mt-6 w-full max-w-sm text-left"
+            >
               {connectError}
             </Alert>
           ) : null}
@@ -250,9 +251,13 @@ export function SalesforceConnectClient() {
           ) : null}
 
           <p className="mx-auto mt-10 flex max-w-lg items-start gap-2 text-left text-sm leading-relaxed text-zinc-500">
-            <Shield className="mt-0.5 size-4 shrink-0 text-zinc-400" aria-hidden />
-            On connecting your Salesforce to HighRev.ai, we only access your
-            Salesforce metadata, which would also be encrypted for better security.
+            <Shield
+              className="mt-0.5 size-4 shrink-0 text-zinc-400"
+              aria-hidden
+            />
+            On connecting your Salesforce to TekziIQ, we only access your
+            Salesforce metadata, which would also be encrypted for better
+            security.
           </p>
         </div>
       )}

@@ -50,7 +50,9 @@ export function LoginClient() {
     const email = form.getValues("email");
     const parsed = emailStepSchema.safeParse({ email });
     if (!parsed.success) {
-      form.setError("email", { message: parsed.error.issues[0]?.message ?? "Invalid email" });
+      form.setError("email", {
+        message: parsed.error.issues[0]?.message ?? "Invalid email",
+      });
       return;
     }
     form.clearErrors("email");
@@ -77,15 +79,22 @@ export function LoginClient() {
       {searchParams.get("registered") === "1" ? (
         <Alert>Registration successful. Sign in to continue.</Alert>
       ) : null}
-      {googleErrorFromUrl ? <Alert variant="destructive">{googleErrorFromUrl}</Alert> : null}
-      {errorMessage ? <Alert variant="destructive">{errorMessage}</Alert> : null}
+      {googleErrorFromUrl ? (
+        <Alert variant="destructive">{googleErrorFromUrl}</Alert>
+      ) : null}
+      {errorMessage ? (
+        <Alert variant="destructive">{errorMessage}</Alert>
+      ) : null}
 
       <div className="space-y-4">
         <GoogleSignInButton onClick={onGoogle} />
 
         <AuthDivider />
 
-        <form className="space-y-4" onSubmit={step === "password" ? onSubmit : (e) => e.preventDefault()}>
+        <form
+          className="space-y-4"
+          onSubmit={step === "password" ? onSubmit : (e) => e.preventDefault()}
+        >
           <div className="space-y-2">
             <Label htmlFor="email" className="sr-only">
               Work email
@@ -100,7 +109,9 @@ export function LoginClient() {
               {...form.register("email")}
             />
             {form.formState.errors.email?.message ? (
-              <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
+              <p className="text-sm text-destructive">
+                {form.formState.errors.email.message}
+              </p>
             ) : null}
           </div>
 
@@ -127,7 +138,9 @@ export function LoginClient() {
                 {...form.register("password")}
               />
               {form.formState.errors.password?.message ? (
-                <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.password.message}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -153,12 +166,18 @@ export function LoginClient() {
       </div>
 
       <p className="text-center text-xs leading-relaxed text-zinc-500 lg:text-left">
-        By signing up with HighRev.ai, you acknowledge that you agree to our{" "}
-        <Link href="/terms" className="text-teal-700 underline-offset-2 hover:underline">
+        By signing up with TekziIQ, you acknowledge that you agree to our{" "}
+        <Link
+          href="/terms"
+          className="text-teal-700 underline-offset-2 hover:underline"
+        >
           Terms of Service
         </Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-teal-700 underline-offset-2 hover:underline">
+        <Link
+          href="/privacy"
+          className="text-teal-700 underline-offset-2 hover:underline"
+        >
           Privacy Policy
         </Link>
         .
@@ -166,7 +185,10 @@ export function LoginClient() {
 
       <p className="text-center text-sm text-zinc-600 lg:text-left">
         No account?{" "}
-        <Link href="/register" className="font-medium text-teal-700 underline-offset-2 hover:underline">
+        <Link
+          href="/register"
+          className="font-medium text-teal-700 underline-offset-2 hover:underline"
+        >
           Create one
         </Link>
       </p>
