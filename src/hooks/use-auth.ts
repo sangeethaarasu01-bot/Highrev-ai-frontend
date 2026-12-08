@@ -39,14 +39,18 @@ export function useLoginMutation() {
     mutationFn: (input: LoginInput) => login(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
-      const profile = await fetchMe();
       const redirectPath = resolvePostLoginPath(searchParams.get("next"));
       const skipWorkspaceBootstrap = redirectPath.startsWith("/invite/");
-      if (!skipWorkspaceBootstrap) {
-        const firstWorkspace = profile.workspaces[0];
-        if (firstWorkspace) {
-          setWorkspaceId(firstWorkspace.workspaceId);
+      try {
+        const profile = await fetchMe();
+        if (!skipWorkspaceBootstrap) {
+          const firstWorkspace = profile.workspaces[0];
+          if (firstWorkspace) {
+            setWorkspaceId(firstWorkspace.workspaceId);
+          }
         }
+      } catch {
+        // Session cookie is set; AuthGuard will load /me after redirect.
       }
       router.replace(redirectPath);
     },

@@ -111,6 +111,9 @@ export function useCreateInvitationMutation(workspaceId: string | null) {
         await queryClient.invalidateQueries({
           queryKey: workspaceInvitationsQueryKey(workspaceId),
         });
+        await queryClient.invalidateQueries({
+          queryKey: ["workspaces", workspaceId, "members"],
+        });
       }
     },
   });

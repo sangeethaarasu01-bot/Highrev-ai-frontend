@@ -23,10 +23,30 @@ export function fetchSalesforceConnection(
   );
 }
 
+export type BeginSalesforceConnectInput = {
+  workspaceId: string;
+  environment: SalesforceEnvironment;
+  connectionName?: string;
+  instanceUrl?: string;
+};
+
 export function beginSalesforceConnect(
-  workspaceId: string,
-  environment: SalesforceEnvironment,
+  input: BeginSalesforceConnectInput,
 ): Promise<{ authorizationUrl: string; state: string }> {
+  const { workspaceId, environment, connectionName, instanceUrl } = input;
+  const name = connectionName?.trim();
+  const url = instanceUrl?.trim();
+  if (name && url) {
+    return apiPost<{ authorizationUrl: string; state: string }>(
+      "/salesforce/connect",
+      {
+        workspaceId,
+        environment,
+        connectionName: name,
+        instanceUrl: url,
+      },
+    );
+  }
   return apiGet<{ authorizationUrl: string; state: string }>(
     "/salesforce/connect",
     { workspaceId, environment },

@@ -109,7 +109,7 @@ export function WorkspaceSettingsClient() {
     workspaceNameUnchanged ||
     workspaceNameInvalid;
 
-  const pageWidthClass = tab === "connections" ? "max-w-6xl" : "max-w-4xl";
+  const pageWidthClass = tab === "connections" ? "max-w" : "max-w";
 
   const setSettingsTab = (next: SettingsTab) => {
     setTab(next);
@@ -268,11 +268,22 @@ export function WorkspaceSettingsClient() {
                 setUsersNotice(null);
                 try {
                   const result = await inviteMutation.mutateAsync(input);
-                  const link = `${window.location.origin}/invite/accept?token=${encodeURIComponent(result.token)}`;
-                  setUsersNotice(
-                    `Invitation created. Share this link: ${link}`,
-                  );
+                  if (result.emailSent) {
+                    setUsersNotice(
+                      `Invitation email sent to ${input.email.trim()}. They will appear as Pending until they accept.`,
+                    );
+                  } else if (result.token) {
+                    const link = `${window.location.origin}/invite/accept?token=${encodeURIComponent(result.token)}`;
+                    setUsersNotice(
+                      `Invitation created. Share this link: ${link}`,
+                    );
+                  } else {
+                    setUsersNotice(
+                      `Invitation created for ${input.email.trim()}.`,
+                    );
+                  }
                   void invitationsQuery.refetch();
+                  void membersQuery.refetch();
                   return true;
                 } catch (error) {
                   setUsersError(

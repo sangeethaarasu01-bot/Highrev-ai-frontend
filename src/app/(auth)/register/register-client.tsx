@@ -68,9 +68,14 @@ export function RegisterClient() {
 
         <form
           className="space-y-4"
-          onSubmit={form.handleSubmit((values) =>
-            registerMutation.mutate(values),
-          )}
+          noValidate
+          method="post"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit((values) => registerMutation.mutate(values))(
+              event,
+            );
+          }}
         >
           <div className="space-y-2">
             <Label htmlFor="fullName">Full name</Label>

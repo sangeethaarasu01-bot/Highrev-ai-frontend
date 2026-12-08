@@ -25,8 +25,11 @@ vi.mock("@/hooks/use-workspace-context", () => ({
   }),
 }));
 
+const routerReplace = vi.fn();
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: routerReplace }),
 }));
 
 vi.mock("@/lib/api/salesforce", () => ({
@@ -62,16 +65,16 @@ const connection: PublicSalesforceConnection = {
 describe("SalesforceOrganizationsClient", () => {
   beforeEach(() => {
     cleanup();
+    routerReplace.mockClear();
     workspaceContextState.workspaceId = "ws-1";
     workspaceContextState.connections = [];
     workspaceContextState.connectionsLoading = false;
   });
 
-  it("shows empty state when no connections exist", () => {
+  it("opens connect wizard when no connections exist", () => {
     renderWithQuery(<SalesforceOrganizationsClient />);
-    expect(screen.getByText(/no salesforce organizations connected/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /connect production/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /connect sandbox/i })).toBeInTheDocument();
+    expect(screen.getByText(/opening salesforce connect/i)).toBeInTheDocument();
+    expect(routerReplace).toHaveBeenCalledWith("/settings/connect");
   });
 
   it("renders connected organization details", () => {

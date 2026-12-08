@@ -99,7 +99,9 @@ function ConnectionsListPanel({
   const memberNameByUserId = useMemo(() => {
     const map = new Map<string, string>();
     for (const member of members) {
-      map.set(member.userId, member.fullName);
+      if (member.userId) {
+        map.set(member.userId, member.fullName);
+      }
     }
     return map;
   }, [members]);

@@ -12,6 +12,7 @@ import {
   Send,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
@@ -58,11 +59,21 @@ const QUICK_TEMPLATES = [
 type QuickTemplate = (typeof QUICK_TEMPLATES)[number];
 
 export function AiChatOverview() {
-  const { activeConnection, workspaceId, profile } = useWorkspaceContext();
+  const { authLoading, activeConnection, workspaceId, profile } =
+    useWorkspaceContext();
   const [prompt, setPrompt] = useState("");
 
   const orgLabel = activeConnection?.organizationName ?? "your Salesforce org";
   const headline = `How can I help with ${activeConnection?.organizationName ?? "your org"}?`;
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-12">
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
 
   if (!workspaceId || (profile?.workspaces.length ?? 0) === 0) {
     return (

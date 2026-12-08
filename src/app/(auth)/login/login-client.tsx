@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -60,11 +60,27 @@ export function LoginClient() {
   };
 
   const onGoogle = () => {
-    const next = searchParams.get("next") ?? "/overview";
-    startGoogleLogin(next);
+    try {
+      const next = searchParams.get("next") ?? "/overview";
+      startGoogleLogin(next);
+    } catch {
+      form.setError("root", {
+        message:
+          "Google sign-in is not configured. Check NEXT_PUBLIC_API_URL and the backend.",
+      });
+    }
   };
 
-  const onSubmit = form.handleSubmit((values) => loginMutation.mutate(values));
+  const submitLogin = form.handleSubmit((values) => loginMutation.mutate(values));
+
+  const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (step === "email") {
+      onContinueEmail();
+      return;
+    }
+    void submitLogin(event);
+  };
 
   return (
     <div className="space-y-8">
@@ -85,16 +101,16 @@ export function LoginClient() {
       {errorMessage ? (
         <Alert variant="destructive">{errorMessage}</Alert>
       ) : null}
+      {form.formState.errors.root?.message ? (
+        <Alert variant="destructive">{form.formState.errors.root.message}</Alert>
+      ) : null}
 
       <div className="space-y-4">
         <GoogleSignInButton onClick={onGoogle} />
 
         <AuthDivider />
 
-        <form
-          className="space-y-4"
-          onSubmit={step === "password" ? onSubmit : (e) => e.preventDefault()}
-        >
+        <form className="space-y-4" onSubmit={onFormSubmit} noValidate method="post">
           <div className="space-y-2">
             <Label htmlFor="email" className="sr-only">
               Work email

@@ -116,14 +116,15 @@ export function WorkspaceMembersSettings({
             <thead>
               <tr className="border-b border-zinc-100 bg-zinc-50/80">
                 <th className="px-4 py-3 font-medium text-zinc-600">User</th>
-                <th className="w-36 px-4 py-3 font-medium text-zinc-600">Role</th>
+                <th className="w-32 px-4 py-3 font-medium text-zinc-600">Role</th>
+                <th className="w-28 px-4 py-3 font-medium text-zinc-600">Status</th>
                 <th className="w-44 px-4 py-3 font-medium text-zinc-600">Actions</th>
               </tr>
             </thead>
             <tbody>
               {members.map((member) => (
                 <MemberRow
-                  key={member.userId}
+                  key={member.invitationId ?? member.userId ?? member.email}
                   member={member}
                   canManageUsers={canManageUsers}
                   isOwner={isOwner}
@@ -183,10 +184,14 @@ function MemberRow({
   onMakeOwner: () => void;
   onRemove: () => void;
 }) {
+  const isPending = member.membershipStatus === "pending";
   const isWorkspaceOwner = member.role === "owner";
   const canEditRole =
-    canManageUsers && !isWorkspaceOwner && (isOwner || member.role === "member");
-  const showActions = canManageUsers && !isWorkspaceOwner;
+    canManageUsers &&
+    !isPending &&
+    !isWorkspaceOwner &&
+    (isOwner || member.role === "member");
+  const showActions = canManageUsers && !isWorkspaceOwner && !isPending;
 
   return (
     <tr className="border-b border-zinc-100 last:border-0">
@@ -207,7 +212,9 @@ function MemberRow({
             disabled={updateRolePending}
             onChange={(event) => {
               const role = event.target.value === "admin" ? "admin" : "member";
-              onRoleChange(member.userId, role);
+              if (member.userId) {
+                onRoleChange(member.userId, role);
+              }
             }}
           >
             <option value="admin">Admin</option>
@@ -218,6 +225,9 @@ function MemberRow({
             {member.role}
           </span>
         )}
+      </td>
+      <td className="px-4 py-4 align-middle">
+        <MemberStatusBadge status={member.membershipStatus} />
       </td>
       <td className="px-4 py-4 align-middle">
         {showActions ? (
@@ -285,7 +295,7 @@ function AddUserModal({
               Add User to {workspaceName}
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Invite a user by email to join {workspaceName}.
+              We will email an invitation link. They appear as Pending until they accept.
             </p>
           </div>
           <button
@@ -336,6 +346,32 @@ function AddUserModal({
         </div>
       </div>
     </div>
+  );
+}
+
+function MemberStatusBadge({
+  status,
+}: {
+  status: PublicWorkspaceMember["membershipStatus"];
+}) {
+  if (status === "pending") {
+    return (
+      <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+        Pending
+      </span>
+    );
+  }
+  if (status === "active") {
+    return (
+      <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-900">
+        Active
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 capitalize">
+      {status}
+    </span>
   );
 }
 

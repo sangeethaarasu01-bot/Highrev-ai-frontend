@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Loader2, PlugZap, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
 import { ApiClientError } from "@/lib/api-client";
@@ -20,6 +20,7 @@ import type { SalesforceEnvironment, PublicSalesforceConnection } from "@/lib/ap
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
 
 export function SalesforceOrganizationsClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const {
@@ -43,7 +44,7 @@ export function SalesforceOrganizationsClient() {
       if (!workspaceId) {
         throw new Error("Workspace is required");
       }
-      return beginSalesforceConnect(workspaceId, environment);
+      return beginSalesforceConnect({ workspaceId, environment });
     },
     onSuccess: (data) => {
       window.location.assign(data.authorizationUrl);
@@ -83,6 +84,25 @@ export function SalesforceOrganizationsClient() {
     [connections],
   );
 
+  useEffect(() => {
+    if (!workspaceId || connectionsLoading) {
+      return;
+    }
+    if (sortedConnections.length > 0) {
+      return;
+    }
+    if (oauthStatus === "success" || oauthStatus === "error") {
+      return;
+    }
+    router.replace("/settings/connect");
+  }, [
+    connectionsLoading,
+    oauthStatus,
+    router,
+    sortedConnections.length,
+    workspaceId,
+  ]);
+
   const actionError =
     connectMutation.error instanceof ApiClientError
       ? connectMutation.error.message
@@ -96,6 +116,14 @@ export function SalesforceOrganizationsClient() {
 
   if (!workspaceId) {
     return <Alert>No workspace available.</Alert>;
+  }
+
+  if (sortedConnections.length === 0 && !connectionsLoading) {
+    return (
+      <div className="mx-auto w-full max-w-xl py-8 text-center text-sm text-zinc-500">
+        Opening Salesforce connect…
+      </div>
+    );
   }
 
   return (

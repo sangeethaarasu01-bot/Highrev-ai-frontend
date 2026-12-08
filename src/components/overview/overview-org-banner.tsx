@@ -28,7 +28,7 @@ export function OverviewOrgBanner({ connection, isLoading }: OverviewOrgBannerPr
           </p>
         </div>
         <Link
-          href="/integrations/salesforce"
+          href="/settings/connect"
           className={cn(buttonVariants(), "bg-teal-600 text-white hover:bg-teal-700")}
         >
           Connect Salesforce

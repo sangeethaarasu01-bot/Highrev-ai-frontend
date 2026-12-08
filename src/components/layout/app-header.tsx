@@ -126,7 +126,7 @@ function OrgSelect(props: {
   if (props.connections.length === 0) {
     return (
       <Link
-        href="/integrations/salesforce"
+        href="/settings/connect"
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-zinc-600 hover:bg-zinc-50"
       >
         <Cloud className="size-4 text-sky-600" />

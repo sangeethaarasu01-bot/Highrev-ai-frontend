@@ -58,8 +58,16 @@ export type CreateInvitationInput = {
 export function createWorkspaceInvitation(
   workspaceId: string,
   input: CreateInvitationInput,
-): Promise<{ invitation: PublicWorkspaceInvitation; token: string }> {
-  return apiPost<{ invitation: PublicWorkspaceInvitation; token: string }>(
+): Promise<{
+  invitation: PublicWorkspaceInvitation;
+  emailSent: boolean;
+  token?: string;
+}> {
+  return apiPost<{
+    invitation: PublicWorkspaceInvitation;
+    emailSent: boolean;
+    token?: string;
+  }>(
     `/workspaces/${workspaceId}/invitations`,
     input,
   );

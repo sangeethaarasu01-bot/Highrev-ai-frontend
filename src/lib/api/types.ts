@@ -29,13 +29,16 @@ export type PublicWorkspace = {
   updatedAt: string;
 };
 
+export type WorkspaceMemberStatus = "active" | "inactive" | "pending";
+
 export type PublicWorkspaceMember = {
-  userId: string;
+  userId: string | null;
+  invitationId?: string;
   fullName: string;
   email: string;
   role: string;
-  membershipStatus: string;
-  joinedAt: string;
+  membershipStatus: WorkspaceMemberStatus;
+  joinedAt: string | null;
 };
 
 export type PublicWorkspaceInvitation = {
@@ -71,6 +74,7 @@ export type PublicSalesforceConnection = {
   salesforceOrgId: string;
   salesforceUserId: string;
   organizationName: string;
+  connectionLabel?: string;
   username: string;
   email?: string;
   instanceUrl: string;
