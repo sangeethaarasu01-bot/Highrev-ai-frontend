@@ -123,13 +123,15 @@ function SnapshotStatusWarning({ snapshot }: { snapshot: PublicSnapshot }) {
 function renderCounts(snapshot: PublicSnapshot): string {
   switch (snapshot.snapshotKind) {
     case "object_metadata":
-      return `Objects ${formatNumber(snapshot.objectCount)}, fields ${formatNumber(snapshot.fieldCount)}, relationships ${formatNumber(snapshot.relationshipCount)}`;
+      return `Objects ${formatNumber(snapshot.objectCount)}, fields ${formatNumber(snapshot.fieldCount)}, relationships ${formatNumber(snapshot.relationshipCount)}, validation rules ${formatNumber(snapshot.validationRuleCount)}, record types ${formatNumber(snapshot.recordTypeCount)}, layouts ${formatNumber(snapshot.pageLayoutCount)}`;
     case "apex_metadata":
       return `Classes ${formatNumber(snapshot.apexClassCount)}, triggers ${formatNumber(snapshot.apexTriggerCount)}`;
     case "flow_metadata":
       return `Flows ${formatNumber(snapshot.flowCount)}, versions ${formatNumber(snapshot.flowVersionCount)}`;
     case "security_metadata":
       return `Profiles ${formatNumber(snapshot.profileCount)}, permission sets ${formatNumber(snapshot.permissionSetCount)}, groups ${formatNumber(snapshot.permissionSetGroupCount)}`;
+    case "lwc_metadata":
+      return `Bundles ${formatNumber(snapshot.lwcBundleCount)}, resources ${formatNumber(snapshot.lwcResourceCount)}`;
     default:
       return "—";
   }

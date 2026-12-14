@@ -7,6 +7,7 @@ import { ApiClientError } from "@/lib/api-client";
 import {
   startApexMetadataExtract,
   startFlowMetadataExtract,
+  startLwcMetadataExtract,
   startObjectMetadataExtract,
   startSecurityMetadataExtract,
 } from "@/lib/api/metadata";
@@ -80,7 +81,36 @@ export function ExtractionActions({
       jobType: "security_metadata",
       run: () => startSecurityMetadataExtract(body!),
     },
+    {
+      title: "LWC Metadata",
+      description: "Extract Lightning Web Component bundles and resources",
+      jobType: "lwc_metadata",
+      run: () => startLwcMetadataExtract(body!),
+    },
   ];
+
+  const runAllMutation = useMutation({
+    mutationFn: async () => {
+      if (!body) {
+        throw new Error("Missing workspace context");
+      }
+      for (const action of actions) {
+        if (!activeByType.has(action.jobType)) {
+          await action.run();
+        }
+      }
+    },
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ["metadata", "jobs", workspaceId] });
+      await queryClient.invalidateQueries({ queryKey: ["metadata", "snapshots", workspaceId] });
+    },
+    onError: (err) => {
+      const message =
+        err instanceof ApiClientError ? err.message : "Failed to start full extraction";
+      setError(message);
+    },
+  });
 
   const mutation = useMutation({
     mutationFn: (action: ActionConfig) => action.run(),
@@ -116,6 +146,20 @@ export function ExtractionActions({
       </CardHeader>
       <CardContent className="space-y-4">
         {error ? <Alert variant="destructive">{error}</Alert> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            className="border-teal-200 text-teal-900 hover:bg-teal-50"
+            disabled={runAllMutation.isPending || mutation.isPending || activeByType.size === actions.length}
+            onClick={() => runAllMutation.mutate()}
+          >
+            {runAllMutation.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+            Run all extractions
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            Queues each category that does not already have an active job.
+          </span>
+        </div>
         <div className="grid gap-3 lg:grid-cols-2">
           {actions.map((action) => {
             const activeJob = activeByType.get(action.jobType);

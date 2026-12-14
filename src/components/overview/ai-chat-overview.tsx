@@ -12,11 +12,9 @@ import {
   Send,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
-import { WorkspaceSetupClient } from "@/components/workspace/workspace-setup-client";
 import { cn } from "cn";
 
 const QUICK_TEMPLATES = [
@@ -32,19 +30,17 @@ const QUICK_TEMPLATES = [
     title: "Business Process generator",
     description:
       "Map and visualize end-to-end business flows across objects, automation, and user actions to identify bottlenecks and gaps.",
-    href: "/ai-analysis",
     icon: GitBranch,
     iconClass: "text-emerald-600 bg-emerald-50",
-    soon: true,
+    disabled: true,
   },
   {
     title: "Build on Salesforce",
     description:
       "Start with pre-built templates and push implementations directly to Salesforce, from idea to deployed in minutes.",
-    href: "/ai-analysis",
     icon: Code2,
     iconClass: "text-amber-600 bg-amber-50",
-    soon: true,
+    disabled: true,
   },
   {
     title: "Documentation",
@@ -54,115 +50,126 @@ const QUICK_TEMPLATES = [
     icon: FileText,
     iconClass: "text-sky-600 bg-sky-50",
   },
-];
+] as const;
 
-type QuickTemplate = (typeof QUICK_TEMPLATES)[number];
+type AiChatOverviewProps = {
+  activeRecentTitle?: string | null;
+};
 
-export function AiChatOverview() {
-  const { authLoading, activeConnection, workspaceId, profile } =
-    useWorkspaceContext();
+export function AiChatOverview({ activeRecentTitle = null }: AiChatOverviewProps) {
+  const { activeConnection } = useWorkspaceContext();
   const [prompt, setPrompt] = useState("");
 
-  const orgLabel = activeConnection?.organizationName ?? "your Salesforce org";
-  const headline = `How can I help with ${activeConnection?.organizationName ?? "your org"}?`;
+  const orgName = activeConnection?.organizationName ?? "your org";
 
-  if (authLoading) {
-    return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-12">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  if (!workspaceId || (profile?.workspaces.length ?? 0) === 0) {
-    return (
-      <div className="mx-auto w-full max-w-lg px-4 py-12">
-        <WorkspaceSetupClient />
-      </div>
-    );
-  }
+  const headline = activeRecentTitle ? (
+    <span className="block max-w-3xl truncate px-4">{activeRecentTitle}</span>
+  ) : (
+    <>
+      How can I help with{" "}
+      <span className="font-semibold text-zinc-900">{orgName}</span>?
+    </>
+  );
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-8 pt-6 lg:px-0">
-      <div className="flex flex-1 flex-col items-center justify-center">
-        <h1 className="text-center text-2xl font-semibold tracking-tight text-zinc-900 sm:text-[1.65rem]">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 pb-4 pt-6 sm:px-8">
+        <h1 className="text-center text-2xl font-normal tracking-tight text-zinc-800 sm:text-[1.65rem]">
           {headline}
         </h1>
 
-        <div className="mt-10 w-full">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="text-sm text-zinc-500">Quick templates</span>
-            <Badge className="border-0 bg-sky-100 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
-              New
-            </Badge>
-          </div>
+        {!activeRecentTitle ? (
+          <div className="mt-6 w-full max-w-6xl shrink-0">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="text-sm text-zinc-500">Quick templates</span>
+              <Badge className="border-0 bg-sky-100 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
+                New
+              </Badge>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {QUICK_TEMPLATES.map((template: QuickTemplate) => {
-              const Icon = template.icon;
-              const card = (
-                <article
-                  key={template.title}
-                  className={cn(
-                    "group rounded-xl border border-zinc-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md",
-                    "soon" in template && template.soon && "opacity-90",
-                  )}
-                >
-                  <div className="flex gap-3">
-                    <div
-                      className={cn(
-                        "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                        template.iconClass,
-                      )}
-                    >
-                      <Icon className="size-5" aria-hidden />
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {QUICK_TEMPLATES.map((template) => {
+                const Icon = template.icon;
+                const card = (
+                  <article
+                    className={cn(
+                      "h-full rounded-xl border border-zinc-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md",
+                      "disabled" in template && template.disabled && "cursor-default",
+                    )}
+                  >
+                    <div className="flex flex-col gap-3">
+                      <div
+                        className={cn(
+                          "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                          template.iconClass,
+                        )}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="text-sm font-semibold leading-snug text-zinc-900">
+                          {template.title}
+                        </p>
+                        <p className="text-xs leading-relaxed text-zinc-500">
+                          {template.description}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-semibold text-zinc-900">{template.title}</p>
-                      <p className="text-xs leading-relaxed text-zinc-500">{template.description}</p>
-                      {"soon" in template && template.soon ? (
-                        <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
-                          Coming soon
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </article>
-              );
+                  </article>
+                );
 
-              if ("soon" in template && template.soon) {
-                return card;
-              }
+                if ("href" in template && template.href) {
+                  return (
+                    <Link key={template.title} href={template.href} className="block h-full">
+                      {card}
+                    </Link>
+                  );
+                }
 
-              return (
-                <Link key={template.title} href={template.href} className="block">
-                  {card}
-                </Link>
-              );
-            })}
+                return <div key={template.title}>{card}</div>;
+              })}
+            </div>
           </div>
-        </div>
+        ) : (
+          <p className="mt-6 max-w-lg text-center text-sm text-zinc-500">
+            Conversation history will appear here when chat is connected to the
+            backend.
+          </p>
+        )}
       </div>
 
       <form
-        className="mt-8 w-full"
+        className="shrink-0 border-t border-zinc-100 bg-white px-4 py-3 sm:px-8"
         onSubmit={(e) => {
           e.preventDefault();
         }}
       >
-        <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-2 shadow-sm ring-1 ring-black/[0.02]">
-          <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-zinc-500" disabled>
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-2 shadow-sm">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-zinc-500"
+            disabled
+            aria-label="Attach file"
+          >
             <Paperclip className="size-4" />
           </Button>
           <Input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder={`Ask anything about the connected Salesforce org`}
+            placeholder="Ask anything about the connected Salesforce org"
             className="h-10 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             aria-label="Ask about your Salesforce org"
           />
-          <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-zinc-500" disabled>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-zinc-500"
+            disabled
+            aria-label="Voice input"
+          >
             <Mic className="size-4" />
           </Button>
           <Button
@@ -171,13 +178,11 @@ export function AiChatOverview() {
             className="shrink-0 rounded-full bg-teal-600 text-white hover:bg-teal-700"
             disabled
             title="AI chat responses are coming soon"
+            aria-label="Send message"
           >
             <Send className="size-4" />
           </Button>
         </div>
-        <p className="mt-2 text-center text-xs text-zinc-400">
-          Signed in as {profile?.user.fullName ?? "your account"} · Context: {orgLabel}
-        </p>
       </form>
     </div>
   );

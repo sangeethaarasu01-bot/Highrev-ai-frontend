@@ -158,6 +158,11 @@ export function LoginClient() {
                   {form.formState.errors.password.message}
                 </p>
               ) : null}
+              <p className="text-right text-sm">
+                <Link href="/forgot-password" className="text-teal-700 underline">
+                  Forgot password?
+                </Link>
+              </p>
             </div>
           ) : null}
 

@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   Boxes,
   CheckSquare,
-  ClipboardList,
   FileText,
   FolderKanban,
   Headphones,
@@ -10,6 +9,7 @@ import {
   MessageCirclePlus,
   Settings,
   SlidersHorizontal,
+  Sparkles,
 } from "lucide-react";
 
 export type NavItem = {
@@ -26,6 +26,11 @@ export const primaryNav: NavItem[] = [
     title: "AI Chat",
     href: "/overview",
     icon: MessageCirclePlus,
+  },
+  {
+    title: "AI Analysis",
+    href: "/ai-analysis",
+    icon: Sparkles,
   },
   {
     title: "Support",

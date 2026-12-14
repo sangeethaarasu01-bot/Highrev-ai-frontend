@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiClientError } from "@/lib/api-client";
 import { fetchMe, login, logout, register, type LoginInput, type RegisterInput } from "@/lib/api/auth";
+import { sanitizeInternalRedirectPath } from "@/lib/safe-redirect-path";
 import { useAppContextStore } from "@/stores/app-context-store";
 
 const AUTH_ME_KEY = ["auth", "me"] as const;
@@ -23,10 +24,7 @@ export function useAuthMe(enabled = true) {
 }
 
 function resolvePostLoginPath(next: string | null): string {
-  if (next && next.startsWith("/") && !next.startsWith("//")) {
-    return next;
-  }
-  return "/overview";
+  return sanitizeInternalRedirectPath(next) ?? "/overview";
 }
 
 export function useLoginMutation() {
@@ -59,14 +57,28 @@ export function useLoginMutation() {
 
 export function useRegisterMutation() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   return useMutation({
-    mutationFn: (input: RegisterInput) => register(input),
+    mutationFn: (input: RegisterInput) => {
+      const next = sanitizeInternalRedirectPath(searchParams.get("next"));
+      return register(next ? { ...input, next } : input);
+    },
     onSuccess: () => {
-      router.replace("/login?registered=1");
+      const next = sanitizeInternalRedirectPath(searchParams.get("next"));
+      const query = new URLSearchParams({ registered: "1" });
+      if (next) {
+        query.set("next", next);
+      }
+      router.replace(`/login?${query.toString()}`);
     },
   });
 }
+
+type LogoutOptions = {
+  /** Where to send the user after sign-out (default `/login`). */
+  redirectTo?: string;
+};
 
 export function useLogoutMutation() {
   const queryClient = useQueryClient();
@@ -75,12 +87,16 @@ export function useLogoutMutation() {
   const setSalesforceConnectionId = useAppContextStore((s) => s.setSalesforceConnectionId);
 
   return useMutation({
-    mutationFn: () => logout(),
-    onSuccess: async () => {
+    mutationFn: (_options?: LogoutOptions) => logout(),
+    onSuccess: async (_data, options) => {
       setWorkspaceId(null);
       setSalesforceConnectionId(null);
       queryClient.clear();
-      router.replace("/login");
+      const target =
+        options?.redirectTo && sanitizeInternalRedirectPath(options.redirectTo)
+          ? options.redirectTo
+          : "/login";
+      router.replace(target);
     },
   });
 }

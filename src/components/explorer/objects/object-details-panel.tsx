@@ -36,15 +36,33 @@ export function ObjectDetailsPanel({
   onTabChange,
 }: ObjectDetailsPanelProps) {
   const [fieldsPage, setFieldsPage] = useState(1);
+  const [fieldsSearchInput, setFieldsSearchInput] = useState("");
+  const [debouncedFieldsSearch, setDebouncedFieldsSearch] = useState("");
+  const [fieldsDataType, setFieldsDataType] = useState("all");
   const [relationshipsPage, setRelationshipsPage] = useState(1);
   const [relationshipType, setRelationshipType] = useState<RelationshipType | "all">("all");
   const [selectedField, setSelectedField] = useState<PublicFieldMetadata | null>(null);
 
   useEffect(() => {
     setFieldsPage(1);
+    setFieldsSearchInput("");
+    setDebouncedFieldsSearch("");
+    setFieldsDataType("all");
     setRelationshipsPage(1);
     setSelectedField(null);
   }, [objectId]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(
+      () => setDebouncedFieldsSearch(fieldsSearchInput),
+      300,
+    );
+    return () => window.clearTimeout(handle);
+  }, [fieldsSearchInput]);
+
+  useEffect(() => {
+    setFieldsPage(1);
+  }, [debouncedFieldsSearch, fieldsDataType]);
 
   const objectQuery = useQuery({
     queryKey: ["metadata", "object", workspaceId, objectId],
@@ -81,11 +99,21 @@ export function ObjectDetailsPanel({
   });
 
   const fieldsQuery = useQuery({
-    queryKey: ["metadata", "object-fields", workspaceId, objectId, fieldsPage],
+    queryKey: [
+      "metadata",
+      "object-fields",
+      workspaceId,
+      objectId,
+      fieldsPage,
+      debouncedFieldsSearch,
+      fieldsDataType,
+    ],
     queryFn: () =>
       fetchMetadataObjectFields(workspaceId, objectId!, {
         page: fieldsPage,
         limit: 25,
+        search: debouncedFieldsSearch.trim() || undefined,
+        dataType: fieldsDataType === "all" ? undefined : fieldsDataType,
       }),
     enabled: Boolean(objectId) && tab === "fields",
   });
@@ -159,6 +187,10 @@ export function ObjectDetailsPanel({
       setRelationshipType={setRelationshipType}
       selectedField={selectedField}
       setSelectedField={setSelectedField}
+      fieldsSearchInput={fieldsSearchInput}
+      setFieldsSearchInput={setFieldsSearchInput}
+      fieldsDataType={fieldsDataType}
+      setFieldsDataType={setFieldsDataType}
     />
   );
 }
@@ -179,6 +211,10 @@ function ObjectDetailsPanelContent({
   setRelationshipType,
   selectedField,
   setSelectedField,
+  fieldsSearchInput,
+  setFieldsSearchInput,
+  fieldsDataType,
+  setFieldsDataType,
 }: {
   object: PublicObjectMetadata;
   tab: "overview" | "fields" | "relationships";
@@ -203,6 +239,10 @@ function ObjectDetailsPanelContent({
   setRelationshipType: (type: RelationshipType | "all") => void;
   selectedField: PublicFieldMetadata | null;
   setSelectedField: (field: PublicFieldMetadata | null) => void;
+  fieldsSearchInput: string;
+  setFieldsSearchInput: (value: string) => void;
+  fieldsDataType: string;
+  setFieldsDataType: (value: string) => void;
 }) {
   const fieldsError =
     fieldsQuery.error instanceof ApiClientError ? fieldsQuery.error.message : null;
@@ -254,6 +294,11 @@ function ObjectDetailsPanelContent({
               totalPages={fieldsData?.pagination.totalPages ?? 1}
               total={fieldsData?.pagination.total ?? 0}
               onPageChange={setFieldsPage}
+              search={fieldsSearchInput}
+              onSearchChange={setFieldsSearchInput}
+              dataType={fieldsDataType}
+              onDataTypeChange={setFieldsDataType}
+              serverSideFilters
               isLoading={fieldsQuery.isLoading}
               errorMessage={fieldsError}
               onSelectField={setSelectedField}

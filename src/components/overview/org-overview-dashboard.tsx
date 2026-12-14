@@ -8,7 +8,7 @@ import { SnapshotPanel } from "@/components/dashboard/snapshot-panel";
 import { OverviewHeader } from "@/components/overview/overview-header";
 import { OverviewMetricsGrid } from "@/components/overview/overview-metrics-grid";
 import { OverviewOrgBanner } from "@/components/overview/overview-org-banner";
-import { WorkspaceSetupClient } from "@/components/workspace/workspace-setup-client";
+import { WorkspaceOnboardingGate } from "@/components/workspace/workspace-onboarding-gate";
 import { useSyncSnapshotSelection } from "@/hooks/use-object-metadata-snapshot";
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
 import { fetchMetadataJobs, fetchMetadataSnapshots } from "@/lib/api/metadata";
@@ -90,7 +90,7 @@ export function OrgOverviewDashboard() {
   if (!workspaceId || (profile?.workspaces.length ?? 0) === 0) {
     return (
       <div className="mx-auto w-full max-w-lg">
-        <WorkspaceSetupClient />
+        <WorkspaceOnboardingGate />
       </div>
     );
   }

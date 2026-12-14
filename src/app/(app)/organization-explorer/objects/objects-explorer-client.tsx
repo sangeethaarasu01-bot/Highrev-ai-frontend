@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, Search } from "lucide-react";
@@ -15,8 +15,6 @@ import { PaginationControls } from "@/components/explorer/pagination-controls";
 import { ObjectList } from "@/components/explorer/objects/object-list";
 import { ObjectDetailsPanel } from "@/components/explorer/objects/object-details-panel";
 import {
-  filterObjectsByLabelOrApiName,
-  resolveServerApiNameFilter,
   toCustomQuery,
   type ObjectKindFilter,
 } from "@/lib/object-explorer-utils";
@@ -52,8 +50,11 @@ export function ObjectsExplorerClient() {
   const [kindFilter, setKindFilter] = useState<ObjectKindFilter>("all");
   const [page, setPage] = useState(1);
 
-  const { objectSnapshots, defaultSnapshotId, isLoading: snapshotsLoading } =
-    useObjectMetadataSnapshots(workspaceId, salesforceConnectionId);
+  const {
+    objectSnapshots,
+    defaultSnapshotId,
+    isLoading: snapshotsLoading,
+  } = useObjectMetadataSnapshots(workspaceId, salesforceConnectionId);
 
   const setSnapshotId = useCallback(
     (value: string | null) => {
@@ -73,14 +74,12 @@ export function ObjectsExplorerClient() {
   useSyncSnapshotSelection(snapshotId, defaultSnapshotId, setSnapshotId);
 
   useEffect(() => {
-    const handle = window.setTimeout(() => setDebouncedSearch(searchInput), 300);
+    const handle = window.setTimeout(
+      () => setDebouncedSearch(searchInput),
+      300,
+    );
     return () => window.clearTimeout(handle);
   }, [searchInput]);
-
-  const serverApiName = useMemo(
-    () => resolveServerApiNameFilter(debouncedSearch),
-    [debouncedSearch],
-  );
 
   const objectListBase = {
     workspaceId: workspaceId!,
@@ -96,14 +95,14 @@ export function ObjectsExplorerClient() {
       snapshotId,
       salesforceConnectionId,
       kindFilter,
-      serverApiName,
+      debouncedSearch,
       page,
     ],
     queryFn: () =>
       fetchMetadataObjects({
         ...objectListBase,
         custom: toCustomQuery(kindFilter),
-        apiName: serverApiName,
+        search: debouncedSearch.trim() || undefined,
         page,
         limit: 25,
       }),
@@ -111,7 +110,14 @@ export function ObjectsExplorerClient() {
   });
 
   const totalCountQuery = useQuery({
-    queryKey: ["metadata", "objects-count", workspaceId, snapshotId, salesforceConnectionId, "all"],
+    queryKey: [
+      "metadata",
+      "objects-count",
+      workspaceId,
+      snapshotId,
+      salesforceConnectionId,
+      "all",
+    ],
     queryFn: () =>
       fetchMetadataObjects({
         ...objectListBase,
@@ -159,13 +165,12 @@ export function ObjectsExplorerClient() {
     enabled: Boolean(workspaceId && snapshotId),
   });
 
-  const visibleObjects = useMemo(() => {
-    const objects = objectsQuery.data?.objects ?? [];
-    return filterObjectsByLabelOrApiName(objects, debouncedSearch, serverApiName);
-  }, [debouncedSearch, objectsQuery.data?.objects, serverApiName]);
+  const visibleObjects = objectsQuery.data?.objects ?? [];
 
   const objectsError =
-    objectsQuery.error instanceof ApiClientError ? objectsQuery.error.message : null;
+    objectsQuery.error instanceof ApiClientError
+      ? objectsQuery.error.message
+      : null;
 
   const updateObjectSelection = (objectId: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -185,8 +190,12 @@ export function ObjectsExplorerClient() {
   const refreshExplorer = async () => {
     await queryClient.invalidateQueries({ queryKey: ["metadata", "objects"] });
     await queryClient.invalidateQueries({ queryKey: ["metadata", "object"] });
-    await queryClient.invalidateQueries({ queryKey: ["metadata", "object-fields"] });
-    await queryClient.invalidateQueries({ queryKey: ["metadata", "relationships"] });
+    await queryClient.invalidateQueries({
+      queryKey: ["metadata", "object-fields"],
+    });
+    await queryClient.invalidateQueries({
+      queryKey: ["metadata", "relationships"],
+    });
   };
 
   if (!workspaceId) {
@@ -196,10 +205,12 @@ export function ObjectsExplorerClient() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Objects &amp; Fields</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Objects &amp; Fields
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Browse extracted Salesforce object, field, and relationship metadata for your connected
-          organization.
+          Browse extracted Salesforce object, field, and relationship metadata
+          for your connected organization.
         </p>
       </header>
 
@@ -214,7 +225,10 @@ export function ObjectsExplorerClient() {
             value={activeConnection?.organizationName ?? "Not connected"}
           />
           <div className="sm:col-span-2">
-            <label className="text-xs text-muted-foreground" htmlFor="snapshot-select">
+            <label
+              className="text-xs text-muted-foreground"
+              htmlFor="snapshot-select"
+            >
               Object metadata snapshot
             </label>
             <select
@@ -229,7 +243,8 @@ export function ObjectsExplorerClient() {
               ) : (
                 objectSnapshots.map((snapshot) => (
                   <option key={snapshot.id} value={snapshot.id}>
-                    v{snapshot.version} · {snapshotKindLabel(snapshot.snapshotKind)} ·{" "}
+                    v{snapshot.version} ·{" "}
+                    {snapshotKindLabel(snapshot.snapshotKind)} ·{" "}
                     {snapshotStatusDescription(snapshot.status)}
                   </option>
                 ))
@@ -241,8 +256,11 @@ export function ObjectsExplorerClient() {
 
       {!snapshotId ? (
         <Alert>
-          Select or create an object metadata snapshot (run extraction from Overview) to explore
-          objects.
+          Select an object metadata snapshot (run extraction from{" "}
+          <a href="/extraction-history" className="text-teal-700 underline">
+            Metadata extraction
+          </a>
+          ) to explore objects.
         </Alert>
       ) : (
         <>
@@ -310,17 +328,15 @@ export function ObjectsExplorerClient() {
                     >
                       Custom
                     </FilterButton>
-                    <Button variant="outline" size="sm" onClick={() => void refreshExplorer()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void refreshExplorer()}
+                    >
                       <RefreshCw />
                       Refresh
                     </Button>
                   </div>
-                  {!serverApiName && debouncedSearch.trim() ? (
-                    <p className="text-xs text-muted-foreground">
-                      Label matches apply to the current results page. Use an API name token for
-                      exact server filtering.
-                    </p>
-                  ) : null}
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -346,7 +362,9 @@ export function ObjectsExplorerClient() {
               snapshotId={snapshotId}
               salesforceConnectionId={salesforceConnectionId}
               objectId={selectedObjectId}
-              tab={tab === "fields" || tab === "relationships" ? tab : "overview"}
+              tab={
+                tab === "fields" || tab === "relationships" ? tab : "overview"
+              }
               onTabChange={updateTab}
             />
           </div>
@@ -398,7 +416,11 @@ function FilterButton({
   children: ReactNode;
 }) {
   return (
-    <Button variant={active ? "default" : "outline"} size="sm" onClick={onClick}>
+    <Button
+      variant={active ? "default" : "outline"}
+      size="sm"
+      onClick={onClick}
+    >
       {children}
     </Button>
   );

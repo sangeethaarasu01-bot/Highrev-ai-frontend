@@ -4,12 +4,16 @@ export type SummaryCardKey =
   | "objects"
   | "fields"
   | "relationships"
+  | "validationRules"
+  | "recordTypes"
+  | "pageLayouts"
   | "apexClasses"
   | "apexTriggers"
   | "flows"
   | "profiles"
   | "permissionSets"
-  | "permissionSetGroups";
+  | "permissionSetGroups"
+  | "lwcBundles";
 
 export type SummaryCardState =
   | { state: "empty"; label: string }
@@ -26,6 +30,7 @@ const KIND_FOR_OBJECT: SnapshotKind = "object_metadata";
 const KIND_FOR_APEX: SnapshotKind = "apex_metadata";
 const KIND_FOR_FLOW: SnapshotKind = "flow_metadata";
 const KIND_FOR_SECURITY: SnapshotKind = "security_metadata";
+const KIND_FOR_LWC: SnapshotKind = "lwc_metadata";
 
 function latestUsableSnapshot(
   snapshots: PublicSnapshot[],
@@ -70,6 +75,7 @@ export function buildMetadataSummaryCards(
   const apexSnap = latestUsableSnapshot(snapshots, KIND_FOR_APEX);
   const flowSnap = latestUsableSnapshot(snapshots, KIND_FOR_FLOW);
   const securitySnap = latestUsableSnapshot(snapshots, KIND_FOR_SECURITY);
+  const lwcSnap = latestUsableSnapshot(snapshots, KIND_FOR_LWC);
 
   return {
     objects: cardFromSnapshot("Objects", objectSnap, objectSnap?.objectCount ?? 0),
@@ -78,6 +84,21 @@ export function buildMetadataSummaryCards(
       "Relationships",
       objectSnap,
       objectSnap?.relationshipCount ?? 0,
+    ),
+    validationRules: cardFromSnapshot(
+      "Validation Rules",
+      objectSnap,
+      objectSnap?.validationRuleCount ?? 0,
+    ),
+    recordTypes: cardFromSnapshot(
+      "Record Types",
+      objectSnap,
+      objectSnap?.recordTypeCount ?? 0,
+    ),
+    pageLayouts: cardFromSnapshot(
+      "Page Layouts",
+      objectSnap,
+      objectSnap?.pageLayoutCount ?? 0,
     ),
     apexClasses: cardFromSnapshot(
       "Apex Classes",
@@ -100,6 +121,11 @@ export function buildMetadataSummaryCards(
       "Permission Set Groups",
       securitySnap,
       securitySnap?.permissionSetGroupCount ?? 0,
+    ),
+    lwcBundles: cardFromSnapshot(
+      "LWC Bundles",
+      lwcSnap,
+      lwcSnap?.lwcBundleCount ?? 0,
     ),
   };
 }

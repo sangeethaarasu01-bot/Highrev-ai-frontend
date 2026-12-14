@@ -21,6 +21,11 @@ type FieldsTableProps = {
   totalPages: number;
   total: number;
   onPageChange: (page: number) => void;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  dataType?: string;
+  onDataTypeChange?: (value: string) => void;
+  serverSideFilters?: boolean;
   isLoading?: boolean;
   errorMessage?: string | null;
   onSelectField: (field: PublicFieldMetadata) => void;
@@ -32,22 +37,36 @@ export function FieldsTable({
   totalPages,
   total,
   onPageChange,
+  search: controlledSearch,
+  onSearchChange,
+  dataType: controlledDataType,
+  onDataTypeChange,
+  serverSideFilters = false,
   isLoading,
   errorMessage,
   onSelectField,
 }: FieldsTableProps) {
-  const [search, setSearch] = useState("");
-  const [dataType, setDataType] = useState("all");
+  const [localSearch, setLocalSearch] = useState("");
+  const [localDataType, setLocalDataType] = useState("all");
+  const search = controlledSearch ?? localSearch;
+  const setSearch = onSearchChange ?? setLocalSearch;
+  const dataType = controlledDataType ?? localDataType;
+  const setDataType = onDataTypeChange ?? setLocalDataType;
   const [sortKey, setSortKey] = useState<FieldSortKey>("apiName");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
   const dataTypes = useMemo(() => collectFieldDataTypes(fields), [fields]);
 
   const displayFields = useMemo(() => {
-    const searched = filterFieldsBySearch(fields, search);
-    const filtered = filterFieldsByDataType(searched, dataType);
-    return sortFields(filtered, sortKey, sortDirection);
-  }, [dataType, fields, search, sortDirection, sortKey]);
+    let rows = fields;
+    if (!serverSideFilters) {
+      rows = filterFieldsByDataType(
+        filterFieldsBySearch(rows, search),
+        dataType,
+      );
+    }
+    return sortFields(rows, sortKey, sortDirection);
+  }, [dataType, fields, search, serverSideFilters, sortDirection, sortKey]);
 
   const toggleSort = (key: FieldSortKey) => {
     if (sortKey === key) {
@@ -72,7 +91,7 @@ export function FieldsTable({
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search fields (current page)"
+          placeholder="Search fields by label or API name"
           className="max-w-xs"
           aria-label="Search fields"
         />

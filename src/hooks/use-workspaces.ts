@@ -3,24 +3,62 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiClientError } from "@/lib/api-client";
 import {
+  acceptPendingWorkspaceInvitation,
   acceptWorkspaceInvitation,
   createWorkspace,
+  fetchMyPendingInvitations,
   createWorkspaceInvitation,
   declineWorkspaceInvitation,
   deleteWorkspace,
   fetchWorkspace,
   fetchWorkspaceInvitations,
   fetchWorkspaceMembers,
+  removeWorkspaceMember,
+  resendWorkspaceInvitation,
   revokeWorkspaceInvitation,
+  transferWorkspaceOwnership,
   type CreateInvitationInput,
   type CreateWorkspaceInput,
   type UpdateWorkspaceInput,
   updateWorkspace,
   updateWorkspaceMemberRole,
 } from "@/lib/api/workspaces";
+import type { PublicWorkspaceMember } from "@/lib/api/types";
 import { useAppContextStore } from "@/stores/app-context-store";
+import type { QueryClient } from "@tanstack/react-query";
 
 const AUTH_ME_KEY = ["auth", "me"] as const;
+
+type WorkspaceMembersQueryData = {
+  members: PublicWorkspaceMember[];
+};
+
+async function refreshWorkspaceMembers(
+  queryClient: QueryClient,
+  workspaceId: string,
+): Promise<void> {
+  await queryClient.refetchQueries({
+    queryKey: workspaceMembersQueryKey(workspaceId),
+    type: "active",
+  });
+}
+
+function patchMembersList(
+  members: PublicWorkspaceMember[],
+  invitationId: string,
+): PublicWorkspaceMember[] {
+  return members
+    .map((member) => {
+      if (member.invitationId !== invitationId) {
+        return member;
+      }
+      if (member.membershipStatus === "pending") {
+        return { ...member, membershipStatus: "revoked" as const };
+      }
+      return null;
+    })
+    .filter((member): member is PublicWorkspaceMember => member !== null);
+}
 
 export function workspaceQueryKey(workspaceId: string) {
   return ["workspaces", workspaceId] as const;
@@ -129,12 +167,33 @@ export function useRevokeInvitationMutation(workspaceId: string | null) {
       }
       return revokeWorkspaceInvitation(workspaceId, invitationId);
     },
-    onSuccess: async () => {
-      if (workspaceId) {
-        await queryClient.invalidateQueries({
-          queryKey: workspaceInvitationsQueryKey(workspaceId),
+    onMutate: async (invitationId) => {
+      if (!workspaceId) {
+        return;
+      }
+      const queryKey = workspaceMembersQueryKey(workspaceId);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<WorkspaceMembersQueryData>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<WorkspaceMembersQueryData>(queryKey, {
+          members: patchMembersList(previous.members, invitationId),
         });
       }
+      return { previous, queryKey };
+    },
+    onError: (_error, _invitationId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(context.queryKey, context.previous);
+      }
+    },
+    onSettled: async () => {
+      if (!workspaceId) {
+        return;
+      }
+      await queryClient.invalidateQueries({
+        queryKey: workspaceInvitationsQueryKey(workspaceId),
+      });
+      await refreshWorkspaceMembers(queryClient, workspaceId);
     },
   });
 }
@@ -160,6 +219,31 @@ export function useUpdateMemberRoleMutation(workspaceId: string | null) {
   });
 }
 
+export function useMyPendingInvitations(enabled = true) {
+  return useQuery({
+    queryKey: ["workspaces", "invitations", "mine"],
+    queryFn: () => fetchMyPendingInvitations(),
+    enabled,
+  });
+}
+
+export function useAcceptPendingInvitationMutation() {
+  const queryClient = useQueryClient();
+  const setWorkspaceId = useAppContextStore((s) => s.setWorkspaceId);
+
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      acceptPendingWorkspaceInvitation(invitationId),
+    onSuccess: async (data) => {
+      setWorkspaceId(data.workspaceId);
+      await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
+      await queryClient.invalidateQueries({
+        queryKey: ["workspaces", "invitations", "mine"],
+      });
+    },
+  });
+}
+
 export function useAcceptInvitationMutation() {
   const queryClient = useQueryClient();
   const setWorkspaceId = useAppContextStore((s) => s.setWorkspaceId);
@@ -176,6 +260,93 @@ export function useAcceptInvitationMutation() {
 export function useDeclineInvitationMutation() {
   return useMutation({
     mutationFn: (token: string) => declineWorkspaceInvitation(token),
+  });
+}
+
+export function useRemoveMemberMutation(workspaceId: string | null) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (memberUserId: string) => {
+      if (!workspaceId) {
+        throw new ApiClientError("No workspace selected");
+      }
+      return removeWorkspaceMember(workspaceId, memberUserId);
+    },
+    onMutate: async (memberUserId) => {
+      if (!workspaceId) {
+        return;
+      }
+      const queryKey = workspaceMembersQueryKey(workspaceId);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<WorkspaceMembersQueryData>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<WorkspaceMembersQueryData>(queryKey, {
+          members: previous.members.map((member) =>
+            member.userId === memberUserId
+              ? { ...member, membershipStatus: "inactive" as const }
+              : member,
+          ),
+        });
+      }
+      return { previous, queryKey };
+    },
+    onError: (_error, _memberUserId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(context.queryKey, context.previous);
+      }
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
+      if (workspaceId) {
+        await refreshWorkspaceMembers(queryClient, workspaceId);
+      }
+    },
+  });
+}
+
+export function useTransferOwnershipMutation(workspaceId: string | null) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (newOwnerUserId: string) => {
+      if (!workspaceId) {
+        throw new ApiClientError("No workspace selected");
+      }
+      return transferWorkspaceOwnership(workspaceId, newOwnerUserId);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
+      if (workspaceId) {
+        await queryClient.invalidateQueries({
+          queryKey: workspaceMembersQueryKey(workspaceId),
+        });
+        await queryClient.invalidateQueries({
+          queryKey: workspaceQueryKey(workspaceId),
+        });
+      }
+    },
+  });
+}
+
+export function useResendInvitationMutation(workspaceId: string | null) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (invitationId: string) => {
+      if (!workspaceId) {
+        throw new ApiClientError("No workspace selected");
+      }
+      return resendWorkspaceInvitation(workspaceId, invitationId);
+    },
+    onSettled: async () => {
+      if (workspaceId) {
+        await queryClient.invalidateQueries({
+          queryKey: workspaceInvitationsQueryKey(workspaceId),
+        });
+        await refreshWorkspaceMembers(queryClient, workspaceId);
+      }
+    },
   });
 }
 

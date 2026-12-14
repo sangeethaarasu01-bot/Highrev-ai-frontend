@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { footerNav, primaryNav, type NavItem } from "@/lib/navigation";
 
 import { HighRevLogo } from "@/components/auth/highrev-logo";
+import { PanelLeftClose } from "lucide-react";
+import { useAppContextStore } from "@/stores/app-context-store";
 
 
 
@@ -136,6 +138,9 @@ function SideNavItem({
 
 
 export function AppSidebar({ mobileOpen, onMobileClose }: AppSidebarProps) {
+  const sidebarCollapsed = useAppContextStore((state) => state.sidebarCollapsed);
+  const toggleSidebar = useAppContextStore((state) => state.toggleSidebar);
+
   return (
 
     <>
@@ -146,9 +151,13 @@ export function AppSidebar({ mobileOpen, onMobileClose }: AppSidebarProps) {
 
         className={cn(
 
-          "fixed inset-y-0 left-0 z-40 flex w-[4.75rem] flex-col border-r border-zinc-200 bg-zinc-50/80 transition-transform duration-200 lg:static",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-zinc-200 bg-zinc-50/80 transition-[width,transform] duration-200 lg:static lg:shrink-0",
 
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+
+          sidebarCollapsed
+            ? "w-[4.75rem] lg:w-0 lg:border-r-0 lg:overflow-hidden"
+            : "w-[4.75rem]",
 
         )}
 
@@ -183,6 +192,19 @@ export function AppSidebar({ mobileOpen, onMobileClose }: AppSidebarProps) {
           {footerNav.map((item) => (
             <SideNavItem key={item.title} item={item} onNavigate={onMobileClose} />
           ))}
+
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="hidden w-full flex-col items-center gap-1 rounded-xl px-1 py-2 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-800 lg:flex"
+            aria-label="Collapse navigation sidebar"
+            title="Collapse navigation"
+          >
+            <PanelLeftClose className="size-[1.35rem] shrink-0" />
+            <span className="max-w-[4.5rem] text-center text-[10px] font-medium leading-tight">
+              Collapse
+            </span>
+          </button>
 
         </div>
 

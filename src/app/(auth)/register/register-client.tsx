@@ -13,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { useRegisterMutation } from "@/hooks/use-auth";
+import { sanitizeInternalRedirectPath } from "@/lib/safe-redirect-path";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Enter your full name"),
@@ -27,11 +30,20 @@ const fieldClassName = "h-11 border-zinc-200 bg-white shadow-sm";
 
 export function RegisterClient() {
   const registerMutation = useRegisterMutation();
+  const searchParams = useSearchParams();
+  const invitedEmail = searchParams.get("email")?.trim() ?? "";
+  const returnPath = sanitizeInternalRedirectPath(searchParams.get("next"));
 
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: "", email: "", password: "" },
+    defaultValues: { fullName: "", email: invitedEmail, password: "" },
   });
+
+  useEffect(() => {
+    if (invitedEmail) {
+      form.setValue("email", invitedEmail);
+    }
+  }, [form, invitedEmail]);
 
   const errorMessage =
     registerMutation.error instanceof ApiClientError
@@ -41,7 +53,7 @@ export function RegisterClient() {
         : null;
 
   const onGoogle = () => {
-    startGoogleLogin("/overview");
+    startGoogleLogin(returnPath ?? "/overview");
   };
 
   return (

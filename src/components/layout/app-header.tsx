@@ -7,6 +7,7 @@ import {
   Cloud,
   LogOut,
   Menu,
+  PanelLeftOpen,
   Search,
   UserRound,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLogoutMutation } from "@/hooks/use-auth";
 import { useWorkspaceContext } from "@/hooks/use-workspace-context";
+import { useAppContextStore } from "@/stores/app-context-store";
 
 type AppHeaderProps = {
   onOpenMobileNav: () => void;
@@ -35,6 +37,10 @@ export function AppHeader({ onOpenMobileNav }: AppHeaderProps) {
     activeConnection,
     profile,
   } = useWorkspaceContext();
+  const sidebarCollapsed = useAppContextStore(
+    (state) => state.sidebarCollapsed,
+  );
+  const toggleSidebar = useAppContextStore((state) => state.toggleSidebar);
 
   const userInitial = useMemo(() => {
     const name = profile?.user.fullName?.trim();
@@ -53,6 +59,19 @@ export function AppHeader({ onOpenMobileNav }: AppHeaderProps) {
         >
           <Menu />
         </Button>
+
+        {sidebarCollapsed ? (
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="hidden lg:inline-flex"
+            onClick={toggleSidebar}
+            aria-label="Show navigation sidebar"
+            title="Show navigation"
+          >
+            <PanelLeftOpen />
+          </Button>
+        ) : null}
 
         <div className="flex min-w-0 items-center gap-2">
           <label className="sr-only" htmlFor="salesforce-org">
@@ -76,7 +95,7 @@ export function AppHeader({ onOpenMobileNav }: AppHeaderProps) {
           <label className="sr-only" htmlFor="workspace-switcher">
             Workspace
           </label>
-          <div className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 sm:flex">
+          <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2 py-1.5">
             <Building2 className="size-4 text-zinc-500" aria-hidden />
             <select
               id="workspace-switcher"
@@ -152,7 +171,7 @@ function OrgSelect(props: {
           </option>
         ))}
       </select>
-      <ChevronDown className="size-3.5 text-zinc-400" aria-hidden />
+      {/* <ChevronDown className="size-3.5 text-zinc-400" aria-hidden /> */}
     </div>
   );
 }
@@ -231,11 +250,19 @@ function UserAccountMenu({
               ) : null}
             </div>
             <Link
-              href="/settings"
+              href="/settings/account"
               onClick={onClose}
               className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-zinc-50"
             >
               <UserRound className="size-4" />
+              Account settings
+            </Link>
+            <Link
+              href="/settings"
+              onClick={onClose}
+              className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-zinc-50"
+            >
+              <Building2 className="size-4" />
               Workspace settings
             </Link>
             <button

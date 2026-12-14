@@ -1,7 +1,7 @@
 "use client";
 
-import { OrgOverviewDashboard } from "@/components/overview/org-overview-dashboard";
+import { AiChatLayout } from "@/components/chat/ai-chat-layout";
 
 export default function OverviewPage() {
-  return <OrgOverviewDashboard />;
+  return <AiChatLayout />;
 }

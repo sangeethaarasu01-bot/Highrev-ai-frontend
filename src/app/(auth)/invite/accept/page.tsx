@@ -3,7 +3,7 @@ import { WorkspaceInviteAcceptClient } from "@/components/workspace/workspace-in
 
 export default function InviteAcceptPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-zinc-500">Loading invitation…</p>}>
+    <Suspense fallback={<p className="text-sm text-zinc-500">Loading invitation…</p>}>
       <WorkspaceInviteAcceptClient />
     </Suspense>
   );

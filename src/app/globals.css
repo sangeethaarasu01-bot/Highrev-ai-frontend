@@ -127,6 +127,16 @@
   display: none;
 }
 
+.no-scrollbar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes auth-float {
   0%,
   100% {

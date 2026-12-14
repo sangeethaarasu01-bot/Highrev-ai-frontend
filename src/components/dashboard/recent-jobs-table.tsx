@@ -10,6 +10,8 @@ import type { PublicExtractionJob } from "@/lib/api/types";
 type RecentJobsTableProps = {
   jobs: PublicExtractionJob[];
   isLoading?: boolean;
+  embedded?: boolean;
+  title?: string;
 };
 
 function statusVariant(status: PublicExtractionJob["status"]) {
@@ -25,21 +27,28 @@ function statusVariant(status: PublicExtractionJob["status"]) {
   }
 }
 
-export function RecentJobsTable({ jobs, isLoading }: RecentJobsTableProps) {
+export function RecentJobsTable({
+  jobs,
+  isLoading,
+  embedded = false,
+  title = "Recent activity",
+}: RecentJobsTableProps) {
   return (
     <Card className="h-full rounded-2xl border-border/80 shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/60">
-        <CardTitle className="text-lg">Recent activity</CardTitle>
-        <Link
-          href="/extraction-history"
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "sm" }),
-            "text-teal-700 hover:text-teal-800",
-          )}
-        >
-          View all
-          <ArrowRight />
-        </Link>
+        <CardTitle className="text-lg">{title}</CardTitle>
+        {!embedded ? (
+          <Link
+            href="/extraction-history"
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "text-teal-700 hover:text-teal-800",
+            )}
+          >
+            View all
+            <ArrowRight />
+          </Link>
+        ) : null}
       </CardHeader>
       <CardContent className="overflow-x-auto">
         {isLoading ? (
@@ -93,13 +102,15 @@ export function RecentJobsTable({ jobs, isLoading }: RecentJobsTableProps) {
 function summarizeCounts(job: PublicExtractionJob): string {
   switch (job.jobType) {
     case "object_metadata":
-      return `Objects ${formatNumber(job.objectCount)} · Fields ${formatNumber(job.fieldCount)}`;
+      return `Objects ${formatNumber(job.objectCount)} · Fields ${formatNumber(job.fieldCount)} · Rules ${formatNumber(job.validationRuleCount)}`;
     case "apex_metadata":
       return `Classes ${formatNumber(job.apexClassCount)} · Triggers ${formatNumber(job.apexTriggerCount)}`;
     case "flow_metadata":
       return `Flows ${formatNumber(job.flowCount)}`;
     case "security_metadata":
       return `Profiles ${formatNumber(job.profileCount)} · Perm sets ${formatNumber(job.permissionSetCount)}`;
+    case "lwc_metadata":
+      return `Bundles ${formatNumber(job.lwcBundleCount)} · Resources ${formatNumber(job.lwcResourceCount)}`;
     default:
       return "—";
   }

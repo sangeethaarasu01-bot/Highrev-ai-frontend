@@ -13,13 +13,19 @@ import { WorkspaceConnectionsSettings } from "@/components/settings/workspace-co
 import {
   useCreateInvitationMutation,
   useDeleteWorkspaceMutation,
+  useRemoveMemberMutation,
+  useResendInvitationMutation,
+  useRevokeInvitationMutation,
+  useTransferOwnershipMutation,
   useUpdateMemberRoleMutation,
   useUpdateWorkspaceMutation,
   useWorkspaceDetails,
   useWorkspaceInvitations,
   useWorkspaceMembers,
 } from "@/hooks/use-workspaces";
+import { WorkspaceOnboardingGate } from "@/components/workspace/workspace-onboarding-gate";
 import { WorkspaceSetupClient } from "@/components/workspace/workspace-setup-client";
+import { useMyPendingInvitations } from "@/hooks/use-workspaces";
 import { WorkspaceMembersSettings } from "@/components/settings/workspace-members-settings";
 import { cn } from "cn";
 
@@ -69,6 +75,10 @@ export function WorkspaceSettingsClient() {
     activeWorkspace?.role === "owner" || activeWorkspace?.role === "admin";
   const canEdit = canManageUsers;
   const membersQuery = useWorkspaceMembers(workspaceId);
+  const pendingInvitesQuery = useMyPendingInvitations(
+    (profile?.workspaces.length ?? 0) === 0,
+  );
+  const hasPendingInvite = (pendingInvitesQuery.data?.invitations.length ?? 0) > 0;
 
   useEffect(() => {
     const fromUrl = parseSettingsTab(searchParams.get("tab"));
@@ -84,6 +94,10 @@ export function WorkspaceSettingsClient() {
   const deleteMutation = useDeleteWorkspaceMutation();
   const inviteMutation = useCreateInvitationMutation(workspaceId);
   const updateRoleMutation = useUpdateMemberRoleMutation(workspaceId);
+  const removeMemberMutation = useRemoveMemberMutation(workspaceId);
+  const transferOwnershipMutation = useTransferOwnershipMutation(workspaceId);
+  const revokeInvitationMutation = useRevokeInvitationMutation(workspaceId);
+  const resendInvitationMutation = useResendInvitationMutation(workspaceId);
 
   const [workspaceName, setWorkspaceName] = useState("");
   const [savedWorkspaceName, setSavedWorkspaceName] = useState("");
@@ -103,10 +117,11 @@ export function WorkspaceSettingsClient() {
   const workspaceNameUnchanged =
     trimmedWorkspaceName === savedWorkspaceName.trim();
   const workspaceNameInvalid = trimmedWorkspaceName.length < 2;
+  const generalUnchanged = workspaceNameUnchanged;
   const saveChangesDisabled =
     !canEdit ||
     updateMutation.isPending ||
-    workspaceNameUnchanged ||
+    generalUnchanged ||
     workspaceNameInvalid;
 
   const pageWidthClass = tab === "connections" ? "max-w" : "max-w";
@@ -137,12 +152,18 @@ export function WorkspaceSettingsClient() {
           />
 
           {!hasWorkspace ? (
+            hasPendingInvite ? (
+              <div className="mt-6">
+                <WorkspaceOnboardingGate />
+              </div>
+            ) : (
             <WorkspaceSetupClient
               embedded
               showDescription={false}
               submitLabel="Save Changes"
               submitButtonClassName={saveButtonClass}
             />
+            )
           ) : workspaceDetailsQuery.isLoading ? (
             <p className="mt-6 text-sm text-zinc-500">Loading workspace…</p>
           ) : workspaceDetailsQuery.isError ? (
@@ -263,6 +284,9 @@ export function WorkspaceSettingsClient() {
               isOwner={isOwner}
               invitePending={inviteMutation.isPending}
               updateRolePending={updateRoleMutation.isPending}
+              removePending={removeMemberMutation.isPending}
+              revokePending={revokeInvitationMutation.isPending}
+              resendPending={resendInvitationMutation.isPending}
               onInvite={async (input) => {
                 setUsersError(null);
                 setUsersNotice(null);
@@ -273,7 +297,7 @@ export function WorkspaceSettingsClient() {
                       `Invitation email sent to ${input.email.trim()}. They will appear as Pending until they accept.`,
                     );
                   } else if (result.token) {
-                    const link = `${window.location.origin}/invite/accept?token=${encodeURIComponent(result.token)}`;
+                    const link = `${window.location.origin}/invite/setup?token=${encodeURIComponent(result.token)}`;
                     setUsersNotice(
                       `Invitation created. Share this link: ${link}`,
                     );
@@ -309,6 +333,74 @@ export function WorkspaceSettingsClient() {
                     },
                   },
                 );
+              }}
+              onRemove={(memberUserId) => {
+                setUsersError(null);
+                removeMemberMutation.mutate(memberUserId, {
+                  onSuccess: () => setUsersNotice("Member removed from workspace."),
+                  onError: (error) => {
+                    setUsersError(
+                      error instanceof ApiClientError
+                        ? error.message
+                        : "Unable to remove member",
+                    );
+                  },
+                });
+              }}
+              onMakeOwner={(memberUserId) => {
+                const member = membersQuery.data?.members.find(
+                  (row) => row.userId === memberUserId,
+                );
+                if (
+                  !window.confirm(
+                    `Transfer ownership to ${member?.fullName ?? "this member"}? You will become an admin.`,
+                  )
+                ) {
+                  return;
+                }
+                setUsersError(null);
+                transferOwnershipMutation.mutate(memberUserId, {
+                  onSuccess: () =>
+                    setUsersNotice("Workspace ownership transferred."),
+                  onError: (error) => {
+                    setUsersError(
+                      error instanceof ApiClientError
+                        ? error.message
+                        : "Unable to transfer ownership",
+                    );
+                  },
+                });
+              }}
+                onRemoveInvitation={(invitationId) => {
+                  revokeInvitationMutation.mutate(invitationId, {
+                    onSuccess: () => setUsersNotice("User removed from workspace."),
+                  onError: (error) => {
+                    setUsersError(
+                      error instanceof ApiClientError
+                        ? error.message
+                        : "Unable to remove invitation",
+                    );
+                  },
+                });
+              }}
+              onResendInvitation={(invitationId) => {
+                resendInvitationMutation.mutate(invitationId, {
+                  onSuccess: (result) => {
+                    if (result.token) {
+                      const link = `${window.location.origin}/invite/setup?token=${encodeURIComponent(result.token)}`;
+                      setUsersNotice(`Invitation resent. Share this link: ${link}`);
+                    } else {
+                      setUsersNotice("Invitation resent.");
+                    }
+                  },
+                  onError: (error) => {
+                    setUsersError(
+                      error instanceof ApiClientError
+                        ? error.message
+                        : "Unable to resend invitation",
+                    );
+                  },
+                });
               }}
             />
           )}

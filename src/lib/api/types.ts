@@ -4,6 +4,8 @@ export type PublicUser = {
   email: string;
   isActive: boolean;
   emailVerified: boolean;
+  pendingEmail?: string;
+  canChangePassword: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,7 +31,13 @@ export type PublicWorkspace = {
   updatedAt: string;
 };
 
-export type WorkspaceMemberStatus = "active" | "inactive" | "pending";
+export type WorkspaceMemberStatus =
+  | "active"
+  | "inactive"
+  | "pending"
+  | "declined"
+  | "expired"
+  | "revoked";
 
 export type PublicWorkspaceMember = {
   userId: string | null;
@@ -98,7 +106,8 @@ export type MetadataExtractionJobType =
   | "object_metadata"
   | "apex_metadata"
   | "flow_metadata"
-  | "security_metadata";
+  | "security_metadata"
+  | "lwc_metadata";
 
 export type PublicExtractionJob = {
   id: string;
@@ -110,6 +119,9 @@ export type PublicExtractionJob = {
   objectCount: number;
   fieldCount: number;
   relationshipCount: number;
+  validationRuleCount: number;
+  recordTypeCount: number;
+  pageLayoutCount: number;
   jobType: MetadataExtractionJobType;
   apexClassCount: number;
   apexTriggerCount: number;
@@ -124,6 +136,8 @@ export type PublicExtractionJob = {
   grantedFieldPermissionCount: number;
   systemPermissionCount: number;
   componentAccessCount: number;
+  lwcBundleCount: number;
+  lwcResourceCount: number;
   failedComponentCount: number;
   snapshotId?: string;
   errorMessage?: string;
@@ -148,7 +162,8 @@ export type SnapshotKind =
   | "object_metadata"
   | "apex_metadata"
   | "flow_metadata"
-  | "security_metadata";
+  | "security_metadata"
+  | "lwc_metadata";
 
 export type PublicSnapshot = {
   id: string;
@@ -161,6 +176,9 @@ export type PublicSnapshot = {
   objectCount: number;
   fieldCount: number;
   relationshipCount: number;
+  validationRuleCount: number;
+  recordTypeCount: number;
+  pageLayoutCount: number;
   snapshotKind: SnapshotKind;
   apexClassCount: number;
   apexTriggerCount: number;
@@ -175,6 +193,8 @@ export type PublicSnapshot = {
   grantedFieldPermissionCount: number;
   systemPermissionCount: number;
   componentAccessCount: number;
+  lwcBundleCount: number;
+  lwcResourceCount: number;
   failedComponentCount: number;
   startedAt: string;
   completedAt?: string;
@@ -259,6 +279,293 @@ export type PublicRelationshipMetadata = {
   childObject?: string;
   childField?: string;
   cascadeDelete?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MetadataArtifactExtractionStatus = "success" | "failed";
+
+export type PublicValidationRuleMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  objectApiName: string;
+  apiName: string;
+  fullName: string;
+  active: boolean;
+  description?: string;
+  errorMessage?: string;
+  errorDisplayField?: string;
+  metadataXmlPreview?: string;
+  extractionStatus: MetadataArtifactExtractionStatus;
+  extractionError?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicRecordTypeMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  objectApiName: string;
+  apiName: string;
+  fullName: string;
+  label?: string;
+  active?: boolean;
+  description?: string;
+  metadataXmlPreview?: string;
+  extractionStatus: MetadataArtifactExtractionStatus;
+  extractionError?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicPageLayoutMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  objectApiName: string;
+  apiName: string;
+  fullName: string;
+  layoutType?: string;
+  metadataXmlPreview?: string;
+  extractionStatus: MetadataArtifactExtractionStatus;
+  extractionError?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicApexClassMetadata = {
+  id: string;
+  workspaceId: string;
+  salesforceConnectionId: string;
+  extractionJobId: string;
+  snapshotId: string;
+  salesforceId: string;
+  name: string;
+  namespacePrefix?: string;
+  apiVersion?: number;
+  status?: string;
+  lastModifiedDate?: string;
+  sourceCodeLength?: number;
+  sourceCodeAvailable: boolean;
+  isValid?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicApexTriggerMetadata = {
+  id: string;
+  workspaceId: string;
+  salesforceConnectionId: string;
+  extractionJobId: string;
+  snapshotId: string;
+  salesforceId: string;
+  name: string;
+  relatedObject?: string;
+  namespacePrefix?: string;
+  apiVersion?: number;
+  status?: string;
+  triggerEvents?: string[];
+  sourceCodeLength?: number;
+  sourceCodeAvailable: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicFlowMetadata = {
+  id: string;
+  workspaceId: string;
+  salesforceConnectionId: string;
+  extractionJobId: string;
+  snapshotId: string;
+  apiName: string;
+  label?: string;
+  description?: string;
+  processType?: string;
+  status?: string;
+  namespacePrefix?: string;
+  activeVersionNumber?: number;
+  latestVersionNumber?: number;
+  triggerObject?: string;
+  triggerType?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicLwcBundleMetadata = {
+  id: string;
+  workspaceId: string;
+  salesforceConnectionId: string;
+  extractionJobId: string;
+  snapshotId: string;
+  developerName: string;
+  masterLabel?: string;
+  namespacePrefix?: string;
+  apiVersion?: number;
+  isExposed?: boolean;
+  resourceCount?: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicLwcResourceMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  bundleSalesforceId: string;
+  filePath: string;
+  format?: string;
+  sourcePreview?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicProfileMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  name: string;
+  label?: string;
+  description?: string;
+  userLicense?: string;
+  tabVisibilities?: { tab: string; visibility: string }[];
+  applicationVisibilities?: {
+    application: string;
+    visible: boolean;
+    default: boolean;
+  }[];
+  apexClassAccesses?: { apexClass: string; enabled: boolean }[];
+  pageAccesses?: { apexPage: string; enabled: boolean }[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicPermissionSetMetadata = {
+  id: string;
+  workspaceId: string;
+  snapshotId: string;
+  apiName: string;
+  label?: string;
+  description?: string;
+  namespacePrefix?: string;
+  userLicense?: string;
+  permissionSetType?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicObjectPermissionMetadata = {
+  id: string;
+  snapshotId: string;
+  parentKind: "profile" | "permission_set";
+  objectApiName: string;
+  canRead: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canViewAllRecords?: boolean;
+  canModifyAllRecords?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicFieldPermissionMetadata = {
+  id: string;
+  snapshotId: string;
+  parentKind: "profile" | "permission_set";
+  objectApiName: string;
+  fieldApiName: string;
+  readable: boolean;
+  editable: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicSystemPermissionMetadata = {
+  id: string;
+  snapshotId: string;
+  parentKind: "profile" | "permission_set";
+  permissionApiName: string;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicComponentAccessMetadata = {
+  id: string;
+  snapshotId: string;
+  parentKind: "profile" | "permission_set";
+  componentType: string;
+  componentApiName?: string;
+  namespacePrefix?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AnalysisSeverity =
+  | "Critical"
+  | "High"
+  | "Medium"
+  | "Low"
+  | "Informational";
+
+export type AnalysisCategory =
+  | "Organization Overview"
+  | "Metadata Analysis"
+  | "Object and Field Analysis"
+  | "Apex Code Analysis"
+  | "LWC Analysis"
+  | "Flow Analysis"
+  | "Security Analysis"
+  | "Dependency Analysis"
+  | "Architecture Analysis"
+  | "Technical Debt Analysis"
+  | "Risk Identification"
+  | "Optimization Recommendations";
+
+export type PublicOrganizationAnalysisJob = {
+  id: string;
+  workspaceId: string;
+  salesforceConnectionId: string;
+  status: "pending" | "processing" | "completed" | "failed";
+  analysisStatus?: "complete" | "incomplete";
+  executiveSummary?: string;
+  riskSummary?: string;
+  completenessNotes?: string;
+  findingCount: number;
+  severityCounts: Record<AnalysisSeverity, number>;
+  metadataSnapshotRefs: Array<{
+    snapshotKind: string;
+    snapshotId: string;
+    version: number;
+    status: string;
+  }>;
+  modelId?: string;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicOrganizationAnalysisFinding = {
+  id: string;
+  analysisJobId: string;
+  title: string;
+  description: string;
+  category: AnalysisCategory;
+  severity: AnalysisSeverity;
+  affectedComponent: string;
+  componentApiName: string;
+  evidence: string;
+  technicalExplanation: string;
+  recommendation: string;
+  impact: string;
+  suggestedRemediation: string;
+  findingStatus: "open" | "acknowledged" | "resolved";
   createdAt: string;
   updatedAt: string;
 };

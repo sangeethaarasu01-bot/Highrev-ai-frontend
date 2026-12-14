@@ -25,6 +25,8 @@ export function jobTypeLabel(jobType: string): string {
       return "Flow Metadata";
     case "security_metadata":
       return "Security Metadata";
+    case "lwc_metadata":
+      return "LWC Metadata";
     default:
       return jobType;
   }
