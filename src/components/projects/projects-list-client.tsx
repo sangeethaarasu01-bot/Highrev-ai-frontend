@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Folder, FolderKanban, Loader2, MoreVertical, Plus } from "lucide-react";
+import {
+  Folder,
+  FolderKanban,
+  Loader2,
+  MoreVertical,
+  Plus,
+} from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button";
@@ -59,14 +65,17 @@ function ProjectCard({
               {project.projectName}
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              {project.documentCount} document{project.documentCount === 1 ? "" : "s"}
+              {project.documentCount} document
+              {project.documentCount === 1 ? "" : "s"}
             </p>
           </div>
         </div>
 
         <div className="mt-4 flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-zinc-400">{progressPercent}% completed</p>
+            <p className="text-[11px] text-zinc-400">
+              {progressPercent}% completed
+            </p>
             <div
               className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100"
               role="progressbar"
@@ -137,8 +146,12 @@ export function ProjectsListClient() {
   const deleteMutation = useDeleteProjectMutation(workspaceId);
   const { showToast } = useToast();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [detailsProject, setDetailsProject] = useState<PublicProject | null>(null);
-  const [projectToDelete, setProjectToDelete] = useState<PublicProject | null>(null);
+  const [detailsProject, setDetailsProject] = useState<PublicProject | null>(
+    null,
+  );
+  const [projectToDelete, setProjectToDelete] = useState<PublicProject | null>(
+    null,
+  );
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,10 +197,12 @@ export function ProjectsListClient() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl" ref={listRef}>
+    <div className="mx-auto w-full max-w-1xl" ref={listRef}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Projects</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+            Projects
+          </h1>
           <p className="mt-1 text-sm text-zinc-500">
             Create and manage workspace projects, source documents, and prompts.
           </p>
@@ -220,10 +235,12 @@ export function ProjectsListClient() {
       {!projectsQuery.isLoading && !errorMessage && projects.length === 0 ? (
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center">
           <FolderKanban className="size-10 text-zinc-400" aria-hidden />
-          <h2 className="mt-4 text-lg font-semibold text-zinc-900">No projects yet</h2>
+          <h2 className="mt-4 text-lg font-semibold text-zinc-900">
+            No projects yet
+          </h2>
           <p className="mt-1 max-w-md text-sm text-zinc-500">
-            Create a project to capture objectives, upload relevant documents, and keep work
-            isolated to this workspace.
+            Create a project to capture objectives, upload relevant documents,
+            and keep work isolated to this workspace.
           </p>
           <Link
             href="/projects/new"
@@ -246,7 +263,9 @@ export function ProjectsListClient() {
               project={project}
               menuOpen={openMenuId === project.id}
               onToggleMenu={() =>
-                setOpenMenuId((current) => (current === project.id ? null : project.id))
+                setOpenMenuId((current) =>
+                  current === project.id ? null : project.id,
+                )
               }
               onViewDetails={() => {
                 setOpenMenuId(null);
@@ -272,10 +291,13 @@ export function ProjectsListClient() {
       {projectToDelete ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-semibold text-zinc-900">Delete project</h2>
+            <h2 className="text-lg font-semibold text-zinc-900">
+              Delete project
+            </h2>
             <p className="mt-2 text-sm text-zinc-600">
-              Delete <span className="font-medium">{projectToDelete.projectName}</span>? This
-              removes the project and its documents from this workspace.
+              Delete{" "}
+              <span className="font-medium">{projectToDelete.projectName}</span>
+              ? This removes the project and its documents from this workspace.
             </p>
             {deleteMutation.error instanceof ApiClientError ? (
               <Alert variant="destructive" className="mt-3">

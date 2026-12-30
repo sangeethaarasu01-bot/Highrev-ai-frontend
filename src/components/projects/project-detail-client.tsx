@@ -327,52 +327,55 @@ function ProjectStories({ scope, project }: { scope: ProjectScope; project: Publ
                           >
                             {story.statement}
                           </p>
-                          <div className="lg:pt-0.5">
-                            <StatusPill tone={progress.tone}>{progress.label}</StatusPill>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 lg:justify-end">
-                            <span
-                              role="img"
-                              title={project.createdBy.fullName}
-                              aria-label={`Owner ${project.createdBy.fullName}`}
-                              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-semibold text-white lg:mr-3"
-                            >
-                              {ownerInitial(project.createdBy.fullName)}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <ActionMenu
-                                label={`Actions for ${story.storyId}`}
-                                icon={<EllipsisVertical />}
-                                items={[
-                                  {
-                                    label: "Edit",
-                                    onSelect: () => router.push(storyHref(story)),
-                                  },
-                                  {
-                                    label: "Approve",
-                                    disabled: story.status === "approved" || review.isPending,
-                                    onSelect: () => decide(story, "approve"),
-                                  },
-                                  {
-                                    label: "Reject",
-                                    disabled: story.status === "rejected" || review.isPending,
-                                    onSelect: () => decide(story, "reject"),
-                                  },
-                                  {
-                                    label: "Delete",
-                                    destructive: true,
-                                    onSelect: () => setDialog({ kind: "delete-story", story }),
-                                  },
-                                ]}
-                              />
-                              <Link
-                                href={storyHref(story)}
-                                aria-label={`Open ${story.title}`}
-                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 shadow-xs hover:bg-zinc-50"
+                          {/* One hover area so Open stays visible on the way from Status to it. */}
+                          <div className="group/status space-y-3 lg:col-span-2 lg:-my-4 lg:grid lg:grid-cols-subgrid lg:items-start lg:self-stretch lg:space-y-0 lg:py-4">
+                            <div className="lg:pt-0.5">
+                              <StatusPill tone={progress.tone}>{progress.label}</StatusPill>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 lg:justify-end">
+                              <span
+                                role="img"
+                                title={project.createdBy.fullName}
+                                aria-label={`Owner ${project.createdBy.fullName}`}
+                                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-semibold text-white lg:mr-3"
                               >
-                                Open
-                                <ChevronRight className="size-4" aria-hidden />
-                              </Link>
+                                {ownerInitial(project.createdBy.fullName)}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <ActionMenu
+                                  label={`Actions for ${story.storyId}`}
+                                  icon={<EllipsisVertical />}
+                                  items={[
+                                    {
+                                      label: "Edit",
+                                      onSelect: () => router.push(storyHref(story)),
+                                    },
+                                    {
+                                      label: "Approve",
+                                      disabled: story.status === "approved" || review.isPending,
+                                      onSelect: () => decide(story, "approve"),
+                                    },
+                                    {
+                                      label: "Reject",
+                                      disabled: story.status === "rejected" || review.isPending,
+                                      onSelect: () => decide(story, "reject"),
+                                    },
+                                    {
+                                      label: "Delete",
+                                      destructive: true,
+                                      onSelect: () => setDialog({ kind: "delete-story", story }),
+                                    },
+                                  ]}
+                                />
+                                <Link
+                                  href={storyHref(story)}
+                                  aria-label={`Open ${story.title}`}
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 shadow-xs transition-opacity hover:bg-zinc-50 lg:[@media(hover:hover)]:not-group-hover/status:not-focus-visible:opacity-0"
+                                >
+                                  Open
+                                  <ChevronRight className="size-4" aria-hidden />
+                                </Link>
+                              </div>
                             </div>
                           </div>
                         </li>
