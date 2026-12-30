@@ -35,6 +35,10 @@ export type TechnicalDesignInput = {
   whatNeedsToBeImplemented: string;
   dependencies: string[];
   executionSequence: string[];
+  technicalConsiderations: string[];
+  securityConsiderations: string[];
+  governorLimitConsiderations: string[];
+  potentialRisks: string[];
   assumptions: string[];
 };
 
@@ -142,7 +146,7 @@ export function regenerateTechnicalDesign(scope: ProjectScope, designId: string)
 export function reviewTechnicalDesign(
   scope: ProjectScope,
   designId: string,
-  decision: "approve" | "reject",
+  decision: "approve" | "reject" | "reopen",
 ) {
   return post<{ design: PublicTechnicalDesign }>(
     scope,

@@ -40,13 +40,14 @@ export function storyProgress(
   artifacts: PublicGeneratedArtifact[],
 ): StoryProgress {
   if (story.status === "rejected") return { label: "Rejected", tone: "destructive" };
+  if (story.completedAt) return { label: "Completed", tone: "success" };
   if (story.status === "draft") return { label: "Needs review", tone: "warning" };
   if (!design) return { label: "Approved", tone: "info" };
   if (design.status === "rejected") return { label: "Design rejected", tone: "destructive" };
   if (design.status === "draft") return { label: "Design review", tone: "warning" };
   if (artifacts.length === 0) return { label: "Design approved", tone: "info" };
   if (artifacts.every((item) => item.status === "approved")) {
-    return { label: "Completed", tone: "success" };
+    return { label: "Code approved", tone: "info" };
   }
   return { label: "Code review", tone: "warning" };
 }

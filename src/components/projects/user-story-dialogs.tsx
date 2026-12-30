@@ -7,6 +7,7 @@ import {
   Field,
   Modal,
   primaryButton,
+  StringList,
   TextArea,
 } from "@/components/projects/project-ui";
 import {
@@ -21,10 +22,10 @@ import {
   useRemoveProjectDocumentMutation,
   useUpdateProjectMutation,
 } from "@/hooks/use-projects";
-import { useCreateUserStory } from "@/hooks/use-project-analysis";
+import { useCreateUserStory, useUpdateUserStory } from "@/hooks/use-project-analysis";
 import { useToast } from "@/hooks/use-toast";
 import type { ProjectScope } from "@/lib/api/project-analysis";
-import type { PublicProject } from "@/lib/api/types";
+import type { PublicProject, PublicUserStory } from "@/lib/api/types";
 import { formatFileSize } from "@/lib/format";
 import {
   PROJECT_ACCEPT,
@@ -73,6 +74,73 @@ export function AddUserStoryDialog({
           </Button>
           <Button type="submit" className={primaryButton} disabled={create.isPending}>
             {create.isPending ? "Adding…" : "Add story"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function EditUserStoryDialog({
+  scope,
+  story,
+  feature,
+  features,
+  hasDesign,
+  onClose,
+}: {
+  scope: ProjectScope;
+  story: PublicUserStory;
+  feature: string;
+  features: string[];
+  hasDesign: boolean;
+  onClose: () => void;
+}) {
+  const { showToast } = useToast();
+  const update = useUpdateUserStory(scope);
+  const [initial] = useState(() => toStoryDraft(story, feature));
+  const [draft, setDraft] = useState(initial);
+  const [validation, setValidation] = useState<string | null>(null);
+  const dirty = JSON.stringify(toStoryInput(draft)) !== JSON.stringify(toStoryInput(initial));
+
+  return (
+    <Modal title={`User story ${story.storyId}`} wide onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const input = toStoryInput(draft);
+          const problem = validateStory(input);
+          setValidation(problem);
+          if (problem) return;
+          update.mutate(
+            { storyId: story.id, input },
+            {
+              onSuccess: () => {
+                showToast({ title: "Changes saved", variant: "success" });
+                onClose();
+              },
+            },
+          );
+        }}
+      >
+        {hasDesign ? (
+          <p className="text-sm text-zinc-600">
+            Regenerate the solution design after saving to include your changes.
+          </p>
+        ) : null}
+        <UserStoryFields draft={draft} onChange={setDraft} features={features} />
+        <StringList title="Related requirements" items={story.relatedRequirements} hideEmpty />
+        <StringList title="Dependencies" items={story.dependencies} hideEmpty />
+        <StringList title="Salesforce components" items={story.salesforceComponents} hideEmpty />
+        <StringList title="Assumptions" items={story.assumptions} hideEmpty />
+        <ErrorAlert error={validation ?? update.error} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" className={primaryButton} disabled={!dirty || update.isPending}>
+            {update.isPending ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </form>

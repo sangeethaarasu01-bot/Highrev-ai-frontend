@@ -32,6 +32,7 @@ import {
 import { RequirementAnalysisPanel } from "@/components/projects/requirement-analysis-panel";
 import {
   AddUserStoryDialog,
+  EditUserStoryDialog,
   UpdateUserStoriesDialog,
 } from "@/components/projects/user-story-dialogs";
 import { Button } from "@/components/ui/button";
@@ -57,11 +58,16 @@ import { downloadGeneratedZip } from "@/lib/api/code-generation";
 import type { ProjectScope } from "@/lib/api/project-analysis";
 import type { PublicProject, PublicUserStory } from "@/lib/api/types";
 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/project-files";
-import { groupStoriesByFeature, ownerInitial, storyProgress } from "@/lib/user-stories";
+import {
+  groupStoriesByFeature,
+  ownerInitial,
+  storyFeature,
+  storyProgress,
+} from "@/lib/user-stories";
 
 type Dialog =
   | { kind: "add" | "update" | "details" | "requirements" | "delete-project" }
-  | { kind: "delete-story"; story: PublicUserStory };
+  | { kind: "delete-story" | "edit-story"; story: PublicUserStory };
 
 const ROW_GRID =
   "lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_9rem_11.5rem] lg:items-start lg:gap-6";
@@ -348,7 +354,8 @@ function ProjectStories({ scope, project }: { scope: ProjectScope; project: Publ
                                   items={[
                                     {
                                       label: "Edit",
-                                      onSelect: () => router.push(storyHref(story)),
+                                      disabled: Boolean(story.completedAt),
+                                      onSelect: () => setDialog({ kind: "edit-story", story }),
                                     },
                                     {
                                       label: "Approve",
@@ -396,6 +403,16 @@ function ProjectStories({ scope, project }: { scope: ProjectScope; project: Publ
           onClose={close}
         />
       ) : null}
+      {dialog?.kind === "edit-story" ? (
+        <EditUserStoryDialog
+          scope={scope}
+          story={dialog.story}
+          feature={storyFeature(dialog.story, analysisJob?.result)}
+          features={groups.map((group) => group.feature)}
+          hasDesign={designs.some((item) => item.userStoryId === dialog.story.id)}
+          onClose={close}
+        />
+      ) : null}
       {dialog?.kind === "update" ? (
         <UpdateUserStoriesDialog
           scope={scope}
@@ -427,8 +444,8 @@ function ProjectStories({ scope, project }: { scope: ProjectScope; project: Publ
             })
           }
         >
-          Delete <span className="font-medium">{dialog.story.title}</span>? Its technical design
-          and generated code will also be removed.
+          Delete <span className="font-medium">{dialog.story.title}</span>? Its solution
+          design, development output, data records, and tests will also be removed.
         </ConfirmDeleteModal>
       ) : null}
       {dialog?.kind === "delete-project" ? (

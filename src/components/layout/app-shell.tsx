@@ -13,6 +13,7 @@ type AppShellProps = {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const isAiChatHome = pathname === "/overview";
+  const isStoryWorkspace = /^\/projects\/[^/]+\/user-stories\/[^/]+/.test(pathname ?? "");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   return (
     <div className="flex h-screen overflow-hidden bg-white">
@@ -27,7 +28,9 @@ export function AppShell({ children }: AppShellProps) {
             "flex flex-1 flex-col bg-white",
             isAiChatHome
               ? "min-h-0 overflow-hidden p-0"
-              : "min-h-0 overflow-y-auto px-4 py-6 lg:px-8",
+              : isStoryWorkspace
+                ? "min-h-0 overflow-y-auto p-0 lg:overflow-hidden"
+                : "min-h-0 overflow-y-auto px-4 py-6 lg:px-8",
           )}
         >
           {children}

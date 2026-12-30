@@ -1,7 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  isJobRunning,
   projectKey,
   useJobQuery,
   useProjectMutation,
@@ -18,12 +20,23 @@ import {
 import type { ProjectScope } from "@/lib/api/project-analysis";
 
 export function useCodeGenerationJob(scope: ProjectScope, designId: string | null) {
-  return useJobQuery(
+  const queryClient = useQueryClient();
+  const query = useJobQuery(
     projectKey(scope, "code-job", designId ?? "none"),
     () => getCodeGeneration(scope, designId!),
     projectKey(scope, "artifacts"),
     Boolean(designId),
   );
+  // Files are saved in batches while the job runs.
+  const job = query.data?.job;
+  const saved = isJobRunning(job?.status) ? (job?.artifactCount ?? 0) : 0;
+  const { workspaceId, projectId } = scope;
+  useEffect(() => {
+    if (saved > 0) {
+      void queryClient.invalidateQueries({ queryKey: projectKey({ workspaceId, projectId }, "artifacts") });
+    }
+  }, [saved, queryClient, workspaceId, projectId]);
+  return query;
 }
 
 export function useGeneratedArtifacts(scope: ProjectScope) {

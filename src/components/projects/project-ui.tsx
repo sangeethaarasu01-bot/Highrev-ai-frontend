@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
+  type ComponentType,
   useId,
   useRef,
   useState,
@@ -100,24 +102,6 @@ export function PanelHeader({
   );
 }
 
-export function ContinueButton({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex justify-end pt-2">
-      <Button type="button" className={primaryButton} disabled={disabled} onClick={onClick}>
-        {children}
-      </Button>
-    </div>
-  );
-}
-
 export function ReviewActions({
   status,
   noun,
@@ -126,7 +110,6 @@ export function ReviewActions({
   onSave,
   onApprove,
   onReject,
-  children,
 }: {
   status: string;
   noun?: string;
@@ -135,7 +118,6 @@ export function ReviewActions({
   onSave?: () => void;
   onApprove: () => void;
   onReject: () => void;
-  children?: ReactNode;
 }) {
   const suffix = noun ? ` ${noun}` : "";
   return (
@@ -161,7 +143,6 @@ export function ReviewActions({
       >
         Reject{suffix}
       </Button>
-      {children}
     </div>
   );
 }
@@ -427,34 +408,47 @@ export function PageSkeleton() {
 /** Loads the workspace and project shared by the project and user story pages. */
 export function ProjectGate({
   projectId,
+  frame: Frame = Fragment,
   children,
 }: {
   projectId: string;
+  /** Wraps the loading and error states on full-bleed pages. */
+  frame?: ComponentType<{ children: ReactNode }>;
   children: (scope: ProjectScope, project: PublicProject) => ReactNode;
 }) {
   const { authLoading, profile, workspaceId } = useWorkspaceContext();
   const projectQuery = useProject(workspaceId, projectId);
 
-  if (authLoading || projectQuery.isLoading) return <PageSkeleton />;
+  if (authLoading || projectQuery.isLoading) {
+    return (
+      <Frame>
+        <PageSkeleton />
+      </Frame>
+    );
+  }
 
   if (!workspaceId || (profile?.workspaces.length ?? 0) === 0) {
     return (
-      <div className="mx-auto w-full max-w-lg">
-        <WorkspaceOnboardingGate />
-      </div>
+      <Frame>
+        <div className="mx-auto w-full max-w-lg">
+          <WorkspaceOnboardingGate />
+        </div>
+      </Frame>
     );
   }
 
   const project = projectQuery.data?.project;
   if (!project) {
     return (
-      <div className="w-full space-y-4">
-        <Link href="/projects" className="inline-flex items-center gap-2 text-sm text-zinc-600">
-          <ArrowLeft className="size-4" />
-          Back to projects
-        </Link>
-        <ErrorAlert error={errorMessage(projectQuery.error, "Unable to load this project")} />
-      </div>
+      <Frame>
+        <div className="w-full space-y-4">
+          <Link href="/projects" className="inline-flex items-center gap-2 text-sm text-zinc-600">
+            <ArrowLeft className="size-4" />
+            Back to projects
+          </Link>
+          <ErrorAlert error={errorMessage(projectQuery.error, "Unable to load this project")} />
+        </div>
+      </Frame>
     );
   }
 

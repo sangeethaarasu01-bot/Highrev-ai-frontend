@@ -97,13 +97,6 @@ export function useDocumentProcessing(scope: ProjectScope) {
   });
 }
 
-export function useStartDocumentProcessing(scope: ProjectScope) {
-  return useProjectMutation(
-    () => startDocumentProcessing(scope),
-    (queryClient, data) => queryClient.setQueryData(projectKey(scope, "documents"), data),
-  );
-}
-
 export function useRequirementAnalysis(scope: ProjectScope) {
   return useJobQuery(projectKey(scope, "analysis"), () => getRequirementAnalysis(scope));
 }
@@ -142,6 +135,28 @@ async function waitForJob<TJob extends Job>(
   return job;
 }
 
+async function runAnalysis(scope: ProjectScope, queryClient: QueryClient) {
+  const cache = (name: string) => (data: unknown) =>
+    queryClient.setQueryData(projectKey(scope, name), data);
+
+  let processing = await startDocumentProcessing(scope);
+  cache("documents")(processing);
+  while (isJobRunning(processing.status)) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    processing = await getDocumentProcessing(scope);
+    cache("documents")(processing);
+  }
+
+  const analysis = await waitForJob(
+    (await startRequirementAnalysis(scope)).job,
+    () => getRequirementAnalysis(scope),
+    cache("analysis"),
+  );
+  if (analysis.status !== "completed") {
+    throw new ApiClientError(analysis.errorMessage ?? "Requirement analysis failed");
+  }
+}
+
 /** Processes documents, analyzes requirements, and generates user stories in one run. */
 export function useStoryPipeline(scope: ProjectScope) {
   const queryClient = useQueryClient();
@@ -153,22 +168,7 @@ export function useStoryPipeline(scope: ProjectScope) {
       const cache = (name: string) => (data: unknown) =>
         queryClient.setQueryData(projectKey(scope, name), data);
 
-      let processing = await startDocumentProcessing(scope);
-      cache("documents")(processing);
-      while (isJobRunning(processing.status)) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        processing = await getDocumentProcessing(scope);
-        cache("documents")(processing);
-      }
-
-      const analysis = await waitForJob(
-        (await startRequirementAnalysis(scope)).job,
-        () => getRequirementAnalysis(scope),
-        cache("analysis"),
-      );
-      if (analysis.status !== "completed") {
-        throw new ApiClientError(analysis.errorMessage ?? "Requirement analysis failed");
-      }
+      await runAnalysis(scope, queryClient);
 
       const generation = await waitForJob(
         (await generateUserStories(scope, force)).job,
@@ -249,12 +249,26 @@ export function useTechnicalDesignJob(scope: ProjectScope, storyId: string) {
   );
 }
 
+/** Generates a design, first approving the story and analyzing requirements when needed. */
 export function useGenerateTechnicalDesign(scope: ProjectScope, storyId: string) {
+  const queryClient = useQueryClient();
   return useProjectMutation(
-    (regenerateDesignId?: string) =>
-      regenerateDesignId
+    async ({
+      regenerateDesignId,
+      approveStory,
+    }: { regenerateDesignId?: string; approveStory?: boolean } = {}) => {
+      if (approveStory) {
+        await reviewUserStory(scope, storyId, "approve");
+        await refreshStories(queryClient, scope);
+      }
+      // Manually added stories can exist before any requirement analysis has run.
+      if ((await getRequirementAnalysis(scope)).job?.status !== "completed") {
+        await runAnalysis(scope, queryClient);
+      }
+      return regenerateDesignId
         ? regenerateTechnicalDesign(scope, regenerateDesignId)
-        : startTechnicalDesignGeneration(scope, storyId),
+        : startTechnicalDesignGeneration(scope, storyId);
+    },
     (queryClient, data) =>
       queryClient.setQueryData(projectKey(scope, "design-job", storyId), data),
   );
@@ -274,7 +288,7 @@ export function useUpdateTechnicalDesign(scope: ProjectScope) {
 
 export function useReviewTechnicalDesign(scope: ProjectScope) {
   return useProjectMutation(
-    ({ designId, decision }: { designId: string; decision: ReviewDecision }) =>
+    ({ designId, decision }: { designId: string; decision: ReviewDecision | "reopen" }) =>
       reviewTechnicalDesign(scope, designId, decision),
     (queryClient) => refreshDesigns(queryClient, scope),
   );

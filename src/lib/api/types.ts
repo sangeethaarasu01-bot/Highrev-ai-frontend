@@ -695,6 +695,7 @@ export type PublicUserStory = {
   reviewNote?: string;
   editedAt?: string;
   reviewedAt?: string;
+  completedAt?: string;
   createdAt: string;
   updatedAt: string;
 };
