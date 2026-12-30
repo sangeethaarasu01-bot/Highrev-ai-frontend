@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { PaginationControls } from "@/components/explorer/pagination-controls";
 import { cn } from "cn";
 import { formatDateTime, formatNumber, jobTypeLabel } from "@/lib/format";
 import type { PublicExtractionJob } from "@/lib/api/types";
@@ -12,6 +13,11 @@ type RecentJobsTableProps = {
   isLoading?: boolean;
   embedded?: boolean;
   title?: string;
+  page?: number;
+  totalPages?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
+  paginationDisabled?: boolean;
 };
 
 function statusVariant(status: PublicExtractionJob["status"]) {
@@ -32,7 +38,15 @@ export function RecentJobsTable({
   isLoading,
   embedded = false,
   title = "Recent activity",
+  page,
+  totalPages,
+  total,
+  onPageChange,
+  paginationDisabled,
 }: RecentJobsTableProps) {
+  const showPagination =
+    page != null && totalPages != null && total != null && onPageChange != null;
+
   return (
     <Card className="h-full rounded-2xl border-border/80 shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/60">
@@ -50,7 +64,7 @@ export function RecentJobsTable({
           </Link>
         ) : null}
       </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardContent className="space-y-3 overflow-x-auto">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading jobs…</p>
         ) : jobs.length === 0 ? (
@@ -94,6 +108,15 @@ export function RecentJobsTable({
             </tbody>
           </table>
         )}
+        {showPagination ? (
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            onPageChange={onPageChange}
+            disabled={isLoading || paginationDisabled}
+          />
+        ) : null}
       </CardContent>
     </Card>
   );

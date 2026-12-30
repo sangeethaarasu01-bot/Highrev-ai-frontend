@@ -64,3 +64,37 @@ export async function apiPatch<T>(
   });
   return unwrap(response);
 }
+
+export async function apiPostForm<T>(
+  path: string,
+  formData: FormData,
+  params?: Record<string, string | number | boolean | undefined>,
+  onUploadProgress?: (percent: number) => void,
+): Promise<T> {
+  const response = await apiClient.post<ApiSuccessEnvelope<T>>(path, formData, {
+    params: cleanParams(params),
+    timeout: 120_000,
+    headers: {
+      "Content-Type": false as unknown as string,
+    },
+    onUploadProgress: (event) => {
+      if (!onUploadProgress || !event.total) {
+        return;
+      }
+      onUploadProgress(Math.round((event.loaded / event.total) * 100));
+    },
+  });
+  return unwrap(response);
+}
+
+export async function apiGetBlob(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined>,
+): Promise<Blob> {
+  const response = await apiClient.get<Blob>(path, {
+    params: cleanParams(params),
+    responseType: "blob",
+    timeout: 120_000,
+  });
+  return response.data;
+}

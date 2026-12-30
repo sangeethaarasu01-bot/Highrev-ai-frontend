@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExtractionActions } from "@/components/dashboard/extraction-actions";
 import { RecentJobsTable } from "@/components/dashboard/recent-jobs-table";
@@ -14,6 +14,8 @@ import { fetchMetadataJobs, fetchMetadataSnapshots } from "@/lib/api/metadata";
 import { buildMetadataSummaryCards } from "@/lib/snapshot-summary";
 import { WorkspaceOnboardingGate } from "@/components/workspace/workspace-onboarding-gate";
 
+const HISTORY_PAGE_SIZE = 10;
+
 export function MetadataExtractionDashboard() {
   const {
     authLoading,
@@ -23,6 +25,11 @@ export function MetadataExtractionDashboard() {
     activeConnection,
     connectionsLoading,
   } = useWorkspaceContext();
+  const [historyPage, setHistoryPage] = useState(1);
+
+  useEffect(() => {
+    setHistoryPage(1);
+  }, [workspaceId, salesforceConnectionId]);
 
   const snapshotsQuery = useQuery({
     queryKey: [
@@ -56,6 +63,47 @@ export function MetadataExtractionDashboard() {
       return active ? 4000 : false;
     },
   });
+
+  const historyQuery = useQuery({
+    queryKey: [
+      "metadata",
+      "jobs",
+      workspaceId,
+      salesforceConnectionId,
+      "history",
+      historyPage,
+    ],
+    queryFn: () =>
+      fetchMetadataJobs(workspaceId!, {
+        salesforceConnectionId: salesforceConnectionId ?? undefined,
+        page: historyPage,
+        limit: HISTORY_PAGE_SIZE,
+      }),
+    enabled: Boolean(workspaceId),
+    placeholderData: (previousData, previousQuery) => {
+      const previousKey = previousQuery?.queryKey;
+      const sameScope =
+        previousKey?.[2] === workspaceId &&
+        previousKey?.[3] === salesforceConnectionId &&
+        previousKey?.[4] === "history";
+      return sameScope ? previousData : undefined;
+    },
+    refetchInterval: (query) => {
+      const jobs = query.state.data?.jobs ?? [];
+      const active = jobs.some(
+        (job) => job.status === "pending" || job.status === "processing",
+      );
+      return active ? 4000 : false;
+    },
+  });
+
+  const historyPagination = historyQuery.data?.pagination;
+  useEffect(() => {
+    const totalPages = historyPagination?.totalPages ?? 0;
+    if (totalPages > 0 && historyPage > totalPages) {
+      setHistoryPage(totalPages);
+    }
+  }, [historyPage, historyPagination?.totalPages]);
 
   const snapshots = useMemo(() => {
     return (snapshotsQuery.data?.snapshots ?? []).filter(
@@ -154,10 +202,15 @@ export function MetadataExtractionDashboard() {
       </div>
 
       <RecentJobsTable
-        jobs={jobs}
-        isLoading={jobsQuery.isLoading}
+        jobs={historyQuery.data?.jobs ?? []}
+        isLoading={historyQuery.isLoading}
         embedded
         title="Extraction history"
+        page={historyPage}
+        totalPages={historyPagination?.totalPages ?? 1}
+        total={historyPagination?.total ?? 0}
+        onPageChange={setHistoryPage}
+        paginationDisabled={historyQuery.isPlaceholderData}
       />
     </div>
   );

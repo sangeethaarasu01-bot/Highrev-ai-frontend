@@ -29,18 +29,19 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="flex min-h-screen items-center justify-center bg-white p-6">
         <div className="w-full max-w-md space-y-3">
-          <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-8 w-2/3 bg-zinc-200" />
+          <Skeleton className="h-32 w-full bg-zinc-200" />
+          <p className="text-sm text-zinc-500">Loading workspace…</p>
         </div>
       </div>
     );
   }
 
   if (!data) {
-  return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white p-6">
         <AuthErrorPanel error={error} />
       </div>
     );

@@ -40,9 +40,8 @@ export const primaryNav: NavItem[] = [
   },
   {
     title: "Projects",
+    href: "/projects",
     icon: FolderKanban,
-    disabled: true,
-    badge: "Soon",
   },
   {
     title: "Tasks",

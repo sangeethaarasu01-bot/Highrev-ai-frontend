@@ -551,6 +551,338 @@ export type PublicOrganizationAnalysisJob = {
   updatedAt: string;
 };
 
+export type ProjectStatus = "active" | "archived";
+
+export type PublicProjectCreator = {
+  id: string;
+  fullName: string;
+};
+
+export type PublicProjectDocument = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedAt: string;
+};
+
+export type PublicProject = {
+  id: string;
+  workspaceId: string;
+  projectName: string;
+  projectPrompt: string;
+  status: ProjectStatus;
+  documents: PublicProjectDocument[];
+  documentCount: number;
+  createdBy: PublicProjectCreator;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectJobStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "completed_with_errors";
+
+export type DocumentExtractionStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
+
+export type PublicDocumentExtraction = {
+  id: string;
+  projectId: string;
+  documentId: string;
+  originalName: string;
+  status: DocumentExtractionStatus;
+  charCount: number;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  updatedAt: string;
+};
+
+export type RequirementItem = {
+  id: string;
+  title: string;
+  description: string;
+  source?: string;
+};
+
+export type SalesforceObjectHint = {
+  objectApiName: string;
+  fields: string[];
+  notes?: string;
+};
+
+export type RequirementAnalysisResult = {
+  businessRequirements: RequirementItem[];
+  functionalRequirements: RequirementItem[];
+  nonFunctionalRequirements: RequirementItem[];
+  businessRules: RequirementItem[];
+  userRoles: string[];
+  salesforceObjects: SalesforceObjectHint[];
+  integrations: RequirementItem[];
+  technicalConstraints: RequirementItem[];
+  missingInformation: string[];
+  clarificationQuestions: string[];
+  assumptions: string[];
+};
+
+export type PublicRequirementAnalysisJob = {
+  id: string;
+  projectId: string;
+  status: ProjectJobStatus;
+  sourceFingerprint: string;
+  salesforceConnectionId?: string;
+  modelId?: string;
+  provider?: string;
+  chunkCount: number;
+  result: RequirementAnalysisResult;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicStoryGenerationJob = {
+  id: string;
+  projectId: string;
+  analysisJobId: string;
+  status: ProjectJobStatus;
+  sourceFingerprint: string;
+  modelId?: string;
+  provider?: string;
+  storyCount: number;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UserStoryPriority = "Critical" | "High" | "Medium" | "Low";
+export type UserStoryStatus = "draft" | "approved" | "rejected";
+
+export type PublicUserStory = {
+  id: string;
+  projectId: string;
+  generationJobId?: string;
+  analysisJobId?: string;
+  storyId: string;
+  feature?: string;
+  title: string;
+  description: string;
+  userRole: string;
+  statement: string;
+  acceptanceCriteria: string[];
+  priority: UserStoryPriority;
+  relatedRequirements: string[];
+  dependencies: string[];
+  salesforceComponents: string[];
+  assumptions: string[];
+  status: UserStoryStatus;
+  reviewNote?: string;
+  editedAt?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TechnicalDesignStatus = "draft" | "approved" | "rejected";
+
+export type SalesforceComponentType =
+  | "standard_object"
+  | "custom_object"
+  | "existing_field"
+  | "new_field"
+  | "relationship"
+  | "apex_class"
+  | "apex_trigger"
+  | "record_triggered_flow"
+  | "screen_flow"
+  | "lwc"
+  | "validation_rule"
+  | "permission_set"
+  | "profile";
+
+export type SalesforceComponentMapping = {
+  componentType: SalesforceComponentType;
+  apiName: string;
+  parentObjectApiName?: string;
+  existence: "existing" | "proposed";
+  reusable: boolean;
+  rationale: string;
+};
+
+export type AcceptanceCriterionMapping = {
+  criterion: string;
+  technicalImplementation: string;
+  validationApproach: string;
+  unmappedReason?: string;
+};
+
+export type TechnicalDesignResult = {
+  storyId: string;
+  storyTitle: string;
+  storyDescription: string;
+  acceptanceCriteria: string[];
+  components: SalesforceComponentMapping[];
+  reusableComponents: string[];
+  implementationApproach: {
+    summary: string;
+    whatNeedsToBeImplemented: string;
+    componentsInvolved: string[];
+    whyEachComponentIsRequired: string[];
+    dependencies: string[];
+    executionSequence: string[];
+    technicalConsiderations: string[];
+    securityConsiderations: string[];
+    governorLimitConsiderations: string[];
+    potentialRisks: string[];
+  };
+  acceptanceCriteriaMappings: AcceptanceCriterionMapping[];
+  missingInformation: {
+    missingSalesforceFields: string[];
+    unclearBusinessRules: string[];
+    missingPermissions: string[];
+    unclearAutomationConditions: string[];
+    ambiguousRequirements: string[];
+  };
+  assumptions: string[];
+  inventoryCorrections: string[];
+};
+
+export type PublicTechnicalDesignJob = {
+  id: string;
+  projectId: string;
+  status: ProjectJobStatus;
+  sourceFingerprint: string;
+  salesforceConnectionId?: string;
+  userStoryIds: string[];
+  forceRegenerate: boolean;
+  modelId?: string;
+  provider?: string;
+  designCount: number;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicTechnicalDesign = {
+  id: string;
+  projectId: string;
+  userStoryId: string;
+  storyId: string;
+  jobId: string;
+  version: number;
+  status: TechnicalDesignStatus;
+  sourceFingerprint: string;
+  modelId?: string;
+  provider?: string;
+  result: TechnicalDesignResult;
+  reviewNote?: string;
+  editedAt?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ArtifactAction = "create" | "reuse" | "propose_change";
+export type ArtifactReviewStatus = "draft" | "approved" | "rejected";
+export type ArtifactCategory = "apex" | "lwc" | "flow" | "metadata";
+export type ArtifactKind =
+  | "apex_class"
+  | "apex_trigger"
+  | "apex_test"
+  | "apex_meta"
+  | "lwc_html"
+  | "lwc_js"
+  | "lwc_css"
+  | "lwc_xml"
+  | "flow_xml"
+  | "custom_object"
+  | "custom_field"
+  | "validation_rule"
+  | "permission_set";
+
+export type PublicCodeGenerationJob = {
+  id: string;
+  projectId: string;
+  status: ProjectJobStatus;
+  sourceFingerprint: string;
+  salesforceConnectionId?: string;
+  technicalDesignIds: string[];
+  forceRegenerate: boolean;
+  modelId?: string;
+  provider?: string;
+  artifactCount: number;
+  errorMessage?: string;
+  errorCode?: string;
+  startedAt?: string;
+  completedAt?: string;
+  failedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicGeneratedArtifact = {
+  id: string;
+  projectId: string;
+  userStoryId: string;
+  technicalDesignId: string;
+  jobId: string;
+  storyId: string;
+  category: ArtifactCategory;
+  kind: ArtifactKind;
+  apiName: string;
+  parentObjectApiName?: string;
+  fileName: string;
+  packagePath: string;
+  language: "apex" | "javascript" | "html" | "css" | "xml";
+  action: ArtifactAction;
+  status: ArtifactReviewStatus;
+  version: number;
+  dependencies: string[];
+  notes?: string;
+  modelId?: string;
+  provider?: string;
+  reviewNote?: string;
+  editedAt?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  content?: string;
+  originalContent?: string;
+};
+
+export type PublicGeneratedArtifactVersion = {
+  id: string;
+  artifactId: string;
+  version: number;
+  status: ArtifactReviewStatus;
+  action: ArtifactAction;
+  packagePath: string;
+  content: string;
+  originalContent?: string;
+  archivedAt: string;
+  createdAt: string;
+};
+
 export type PublicOrganizationAnalysisFinding = {
   id: string;
   analysisJobId: string;
