@@ -45,9 +45,8 @@ export const primaryNav: NavItem[] = [
   },
   {
     title: "Tasks",
+    href: "/tasks",
     icon: CheckSquare,
-    disabled: true,
-    badge: "Soon",
   },
   {
     title: "Testing",

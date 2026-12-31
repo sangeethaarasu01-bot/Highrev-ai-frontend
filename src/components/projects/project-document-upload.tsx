@@ -17,6 +17,10 @@ type ProjectDocumentUploadProps = {
   error?: string;
   disabled?: boolean;
   uploadProgress?: number | null;
+  inputId?: string;
+  actionLabel?: string;
+  showConstraints?: boolean;
+  emptyMessage?: string | null;
 };
 
 export function ProjectDocumentUpload({
@@ -25,6 +29,10 @@ export function ProjectDocumentUpload({
   error,
   disabled = false,
   uploadProgress = null,
+  inputId = "project-documents",
+  actionLabel = "Upload Files",
+  showConstraints = true,
+  emptyMessage = "No documents selected yet.",
 }: ProjectDocumentUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -83,15 +91,17 @@ export function ProjectDocumentUpload({
         <p className="mt-3 text-sm text-zinc-600">
           Drag and drop or{" "}
           <span className="font-medium text-teal-700 underline underline-offset-2">
-            Upload Files
+            {actionLabel}
           </span>
         </p>
-        <p className="mt-1 text-xs text-zinc-500">
-          PDF, DOC, DOCX, or TXT · up to {PROJECT_MAX_DOCUMENTS} files
-        </p>
+        {showConstraints ? (
+          <p className="mt-1 text-xs text-zinc-500">
+            PDF, DOC, DOCX, or TXT · up to {PROJECT_MAX_DOCUMENTS} files
+          </p>
+        ) : null}
         <input
           ref={inputRef}
-          id="project-documents"
+          id={inputId}
           type="file"
           className="sr-only"
           multiple
@@ -105,7 +115,7 @@ export function ProjectDocumentUpload({
       </div>
 
       {files.length === 0 ? (
-        <p className="text-sm text-zinc-500">No documents selected yet.</p>
+        emptyMessage ? <p className="text-sm text-zinc-500">{emptyMessage}</p> : null
       ) : (
         <ul className="space-y-2">
           {files.map((item) => (

@@ -553,6 +553,39 @@ export type PublicOrganizationAnalysisJob = {
 
 export type ProjectStatus = "active" | "archived";
 
+export type TaskStatus = "draft" | "testing" | "deployment_package_in_review";
+
+export type PublicTaskUser = {
+  id: string;
+  fullName: string;
+};
+
+export type PublicTaskDocument = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedAt: string;
+};
+
+export type PublicTask = {
+  id: string;
+  workspaceId: string;
+  title: string;
+  prompt: string;
+  status: TaskStatus;
+  statusLabel: string;
+  source: string;
+  documents: PublicTaskDocument[];
+  documentCount: number;
+  salesforceConnectionId: string | null;
+  organizationName: string | null;
+  createdBy: PublicTaskUser;
+  updatedBy: PublicTaskUser;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type PublicProjectCreator = {
   id: string;
   fullName: string;
