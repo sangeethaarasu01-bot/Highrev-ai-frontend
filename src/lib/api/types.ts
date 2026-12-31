@@ -586,6 +586,38 @@ export type PublicTask = {
   updatedAt: string;
 };
 
+export type TestSuiteLastRunResult = "passed" | "failed" | "partial";
+
+export type PublicTestSuiteUser = {
+  id: string;
+  fullName: string;
+};
+
+export type PublicTestSuiteDocument = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedAt: string;
+};
+
+export type PublicTestSuite = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  prompt: string;
+  documents: PublicTestSuiteDocument[];
+  documentCount: number;
+  testCaseCount: number;
+  lastRunAt: string | null;
+  lastRunResult: TestSuiteLastRunResult | null;
+  lastRunResultLabel: string | null;
+  createdBy: PublicTestSuiteUser;
+  updatedBy: PublicTestSuiteUser;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type PublicProjectCreator = {
   id: string;
   fullName: string;

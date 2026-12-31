@@ -50,9 +50,8 @@ export const primaryNav: NavItem[] = [
   },
   {
     title: "Testing",
+    href: "/testing",
     icon: SlidersHorizontal,
-    disabled: true,
-    badge: "Soon",
   },
   {
     title: "Documentation",
